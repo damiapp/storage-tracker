@@ -47,7 +47,7 @@ function today() {
 function isValidState(text) {
   try {
     const s = JSON.parse(text);
-    return !!(s && (s.v === 2 || s.v === 3 || s.v === 4) && Array.isArray(s.products) && Array.isArray(s.cats) && Array.isArray(s.history));
+    return !!(s && (s.v >= 2 && s.v <= 5) && Array.isArray(s.products) && Array.isArray(s.cats) && Array.isArray(s.history));
   } catch (e) {
     return false;
   }

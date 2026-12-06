@@ -58,7 +58,7 @@ SteamOS ažuriranja ne brišu.
 - Deinstalacija **ne briše** podatke.
 
 ## Sadržaj
-- `app/` – sam ekran (HTML), spisak proizvoda (`products.json`, export sa sajta 20.11.2026; količine su izmišljene) i lokalni fontovi
+- `app/` – sam ekran (HTML), spisak proizvoda (`products.json`, export sa sajta 20.11.2026; sve količine kreću od 0, Staša ih upisuje posle popisa) i lokalni fontovi
 - `electron/` – Windows omotač: čuvanje u fajl, rezervne kopije, ikonica; `electron/site.js` je veza sa sajtom (WooCommerce REST API)
 - `.github/workflows/build.yml` – pravi `.exe` (Windows) i `.AppImage` (Linux/SteamOS) na svaki push
 

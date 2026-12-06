@@ -378,7 +378,7 @@ dialog::backdrop{background:var(--scrim)}
       </div>
       <div>
         <h1>Stasa Magacin</h1>
-        <p>Stanje robe po lokacijama · <span id="total-count">0</span> proizvoda <span class="badge">Demo</span></p>
+        <p>Stanje robe po lokacijama · <span id="total-count">0</span> proizvoda</p>
       </div>
     </div>
     <div class="top-actions">
@@ -732,7 +732,6 @@ dialog::backdrop{background:var(--scrim)}
 </div>
 
 <script type="application/json" id="seed-belo">[["021","Lamps",42,1818.909285,2669.98081],["038","Apron",7,618.064285,1000],["189","Držač za ruke Anatomic",5,1801.406,5000],["193","Dust collector- podni aspirator",4,17567.8525,18075.7654],["187","Električna turpija",10,25920,32000],["006","Gel 100",103,1488.403786,7500],["009","Gel 12",173,496.325144,1500],["013","Gel 15",125,691.72496,1458.333333],["035","Gel 150",29,1112.518965,3000],["002","Gel 16",173,495.169306,2000],["008","Gel 18",168,607.356547,2450],["037","Gel 250",9,2225.037777,4300],["003","Gel 30",136,878.278823,2458.333333],["190","Gel 300",13,4030.644615,4250],["005","Gel 5",80,426.048375,1541.666667],["007","Gel 50",175,1196.7852,3333.333333],["001","Gel 8",127,437.923149,833.333333],["034","Gel Brush",81,185.419753,1000],["191","Massage bed -Električni Kozmetički / Spa Ležaj Sa 3 Motora – Profesionalni Model",2,71270.705,56105.2978],["186","Mini marathon-mašinica",3,16800,29000],["031","Nail Gell",54,602.665,3500],["032","Palette coloure",16,883.28,900],["024","Scissors",3,296.053333,2800]]</script>
-<script type="application/json" id="seed-history">[{"m":3070,"i":557,"kind":"adjust","loc":"shop","from":7,"to":6,"note":"Prodaja"},{"m":2990,"i":969,"kind":"adjust","loc":"shop","from":7,"to":6,"note":"Prodaja"},{"m":1720,"i":526,"kind":"adjust","loc":"firma","from":3,"to":15,"note":"Prijem robe"},{"m":1560,"i":757,"kind":"adjust","loc":"shop","from":7,"to":5,"note":"Prodaja"},{"m":130,"i":482,"kind":"move","src":"firma","dst":"shop","n":4,"note":""},{"m":70,"i":1305,"kind":"adjust","loc":"firma","from":4,"to":24,"note":"Prijem robe"},{"m":25,"i":1236,"kind":"adjust","loc":"shop","from":12,"to":11,"note":"Prodaja"}]</script>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-msg"></span><button type="button" id="toast-undo">Poništi</button></div>
 
 <script src="config.js"></script>
@@ -763,20 +762,12 @@ function seedBelo(){
   var rows=[];try{rows=JSON.parse(document.getElementById('seed-belo').textContent);}catch(e){}
   return {items:rows.map(function(r,i){return {id:'b'+(i+1),sifra:r[0],name:r[1],qty:r[2],cena:r[3],prodajna:r[4]};}),nextId:rows.length+1};
 }
-function seedHistory(){try{return JSON.parse(document.getElementById('seed-history').textContent);}catch(e){return [];}}
 function seed(){
-  var now=Date.now();
-  var products=SEED_P.map(function(r,i){return {id:'p'+(i+1),name:r[0],sku:r[1],cat:r[2],info:r[3],extra:r[4],magacin:r[5],shop:r[6],belo:0,shopns:0};});
-  var history=seedHistory().filter(function(h){return products[h.i];}).map(function(h){
-    var p=products[h.i],e={t:now-h.m*60000,pid:p.id,name:p.name,cat:p.cat,kind:h.kind,note:h.note||''};
-    var f=function(l){return l==='firma'?'magacin':l;};
-    if(h.kind==='move'){e.src=f(h.src);e.dst=f(h.dst);e.n=h.n;}else{e.loc=f(h.loc);e.from=h.from;e.to=h.to;}
-    return e;
-  });
-  return {v:4,products:products,cats:CATS.slice(),history:history,nextId:products.length+1,belo:seedBelo()};
+  var products=SEED_P.map(function(r,i){return {id:'p'+(i+1),name:r[0],sku:r[1],cat:r[2],info:r[3],extra:r[4],magacin:r[5],shop:r[6],shopns:0};});
+  return {v:5,products:products,cats:CATS.slice(),history:[],nextId:products.length+1,belo:seedBelo()};
 }
-var RECOVERED=null;
-function validState(s){return !!(s&&(s.v===2||s.v===3||s.v===4)&&Array.isArray(s.products)&&Array.isArray(s.cats)&&Array.isArray(s.history));}
+var RECOVERED=null,MIGRATED5=false;
+function validState(s){return !!(s&&(s.v>=2&&s.v<=5)&&Array.isArray(s.products)&&Array.isArray(s.cats)&&Array.isArray(s.history));}
 /* v2 (Firma/Shop) -> v3 (4 lokacije): dosadašnja "Firma" postaje "Magacin".
    v3 -> v4: belo stanje više nije kolona nego poseban spisak po šiframa; Shop je Shop NBGD. */
 function migrate(s){
@@ -786,6 +777,12 @@ function migrate(s){
     s.products.forEach(function(p){delete p.belo;if(p.shopns>0)p.ns=true;});
     if(!s.belo||!Array.isArray(s.belo.items))s.belo=seedBelo();
     s.v=4;
+  }
+  if(s.v===4){
+    // v5: pre popisa sve količine kreću od 0 (do sada su bili probni brojevi). Stare vrednosti ostaju u rezervnoj kopiji.
+    s.products.forEach(function(p){p.magacin=0;p.shop=0;p.shopns=0;delete p.wcPushed;});
+    s.history=[];
+    s.v=5;MIGRATED5=true;
   }
   return s;
 }
@@ -2288,7 +2285,13 @@ function startAs(who){
 
 /* ---------- pokretanje ---------- */
 function localBoot(){
-  if(state){renderList();if(RECOVERED)toast('Glavni fajl sa podacima je bio oštećen, pa je učitana rezervna kopija '+RECOVERED+'.',false);return;}
+  if(state){
+    if(MIGRATED5)save();
+    renderList();
+    if(RECOVERED)toast('Glavni fajl sa podacima je bio oštećen, pa je učitana rezervna kopija '+RECOVERED+'.',false);
+    else if(MIGRATED5)toast('Sve količine su postavljene na 0 za popis. Stare vrednosti su u rezervnoj kopiji.',false);
+    return;
+  }
   $('#empty').hidden=false;
   $('#empty-title').textContent='Učitavam proizvode…';
   $('#empty-sub').textContent='Spisak proizvoda sa sajta se učitava.';
