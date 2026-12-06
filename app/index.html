@@ -362,6 +362,7 @@ dialog::backdrop{background:var(--scrim)}
     <div class="who" id="who" hidden>
       <span class="pill" id="net-pill">Povezujem…</span>
       <span>Prijavljen: <b id="who-name"></b></span>
+      <button type="button" class="linkbtn" id="pw-btn">Promeni lozinku</button>
       <button type="button" class="linkbtn" id="logout-btn">Odjavi se</button>
     </div>
   </header>
@@ -577,6 +578,24 @@ dialog::backdrop{background:var(--scrim)}
       <span class="spacer"></span>
       <button type="button" class="btn ghost" id="ns-cancel">Zatvori</button>
       <button type="submit" class="btn primary" id="ns-save">Dodaj artikal</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="pwdlg" aria-labelledby="pwdlg-title">
+  <form class="dform" id="pwform" novalidate>
+    <div class="dhead">
+      <h2 id="pwdlg-title">Promeni lozinku</h2>
+      <button type="button" class="xbtn" id="pwdlg-x" aria-label="Zatvori">×</button>
+    </div>
+    <p class="msg" style="color:var(--muted)">Nova lozinka važi odmah, na svim računarima. Treba internet.</p>
+    <label class="field" for="pw-new"><span>Nova lozinka (najmanje 8 znakova)</span><input id="pw-new" type="password" autocomplete="new-password"></label>
+    <label class="field" for="pw-new2"><span>Ponovi novu lozinku</span><input id="pw-new2" type="password" autocomplete="new-password"></label>
+    <p class="msg err" id="pw-err" hidden></p>
+    <div class="dactions">
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" id="pw-cancel">Zatvori</button>
+      <button type="submit" class="btn primary" id="pw-save">Sačuvaj lozinku</button>
     </div>
   </form>
 </dialog>
@@ -1273,7 +1292,7 @@ $('#reset-demo').addEventListener('click',function(){
 
 /* ---------- keyboard ---------- */
 document.addEventListener('keydown',function(e){
-  if(dlg.open||$('#bdlg').open||$('#nsdlg').open||!$('#login').hidden)return;
+  if(dlg.open||$('#bdlg').open||$('#nsdlg').open||$('#pwdlg').open||!$('#login').hidden)return;
   if(NS.role==='ns'&&(((e.ctrlKey||e.metaKey)&&(e.key||'').toLowerCase()==='k')||(e.key==='/'&&!/input|textarea|select/i.test(e.target.tagName||'')))){e.preventDefault();$('#ns-q').focus();$('#ns-q').select();return;}
   var tag=(e.target.tagName||'').toLowerCase();
   var typing=tag==='input'||tag==='textarea'||tag==='select'||e.target.isContentEditable;
@@ -1646,6 +1665,24 @@ $('#logout-btn').addEventListener('click',function(){
   NS.client.auth.signOut().finally(function(){location.reload();});
 });
 
+var pwdlg=$('#pwdlg');
+$('#pw-btn').addEventListener('click',function(){$('#pw-new').value='';$('#pw-new2').value='';$('#pw-err').hidden=true;pwdlg.showModal();$('#pw-new').focus();});
+$('#pwdlg-x').addEventListener('click',function(){pwdlg.close();});
+$('#pw-cancel').addEventListener('click',function(){pwdlg.close();});
+$('#pwform').addEventListener('submit',function(e){
+  e.preventDefault();
+  var a=$('#pw-new').value,b=$('#pw-new2').value,err=$('#pw-err'),btn=$('#pw-save');
+  var fail=function(m){err.textContent=m;err.hidden=false;};
+  err.hidden=true;
+  if(a.length<8)return fail('Lozinka treba da ima najmanje 8 znakova.');
+  if(a!==b)return fail('Lozinke se ne poklapaju.');
+  btn.disabled=true;btn.textContent='Čuvam…';
+  NS.client.auth.updateUser({password:a}).then(function(r){
+    btn.disabled=false;btn.textContent='Sačuvaj lozinku';
+    if(r.error)return fail(isNetErr(r.error)?'Nema interneta. Probaj kad se veza vrati.':(/different|same/i.test(r.error.message)?'Nova lozinka mora da bude drugačija od stare.':(/weak|short|length/i.test(r.error.message)?'Lozinka je preslaba. Izaberi dužu.':r.error.message)));
+    pwdlg.close();toast('Lozinka je promenjena.',false);
+  });
+});
 function startAs(who){
   NS.on=true;NS.role=who.role;NS.uid=who.uid;NS.name=who.name;
   nsRestore();

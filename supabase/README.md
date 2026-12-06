@@ -12,6 +12,15 @@ Svaka promena ima svoj `op_id`, pa ista promena ne može da se upiše dvaput kad
 
 Magacin, Shop NBGD i Belo stanje firme nisu u bazi, nego samo na Stašinom računaru.
 
+## Nalozi
+| Ko | Prijava | Uloga |
+|---|---|---|
+| Staša | `stasa@magacin.local` | admin |
+| Danijela | `danijela@magacin.local` | ns |
+
+To nisu prave e-mail adrese, služe samo za prijavu. Lozinku svako menja u programu (gore desno: **Promeni lozinku**).
+Ako neko zaboravi lozinku: Supabase → Authentication → Users → korisnik → postavi novu lozinku.
+
 ## Dodavanje korisnika
 1. Supabase → Authentication → Users → **Add user** → e-mail + lozinka, uključi „Auto Confirm User".
 2. SQL Editor:
