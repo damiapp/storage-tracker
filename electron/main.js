@@ -46,7 +46,7 @@ function today() {
 function isValidState(text) {
   try {
     const s = JSON.parse(text);
-    return !!(s && (s.v === 2 || s.v === 3) && Array.isArray(s.products) && Array.isArray(s.cats) && Array.isArray(s.history));
+    return !!(s && (s.v === 2 || s.v === 3 || s.v === 4) && Array.isArray(s.products) && Array.isArray(s.cats) && Array.isArray(s.history));
   } catch (e) {
     return false;
   }
@@ -216,6 +216,24 @@ ipcMain.handle('store:export', async () => {
   if (r.canceled || !r.filePath) return { ok: false, canceled: true };
   try {
     fs.copyFileSync(dataFile, r.filePath);
+    return { ok: true, file: r.filePath };
+  } catch (e) {
+    return { ok: false, error: String(e.message || e) };
+  }
+});
+
+ipcMain.handle('store:pdf', async (_e, name) => {
+  const base = String(name || 'Zalihe').replace(/[\\/:*?"<>|]/g, '-');
+  const r = await dialog.showSaveDialog(win, {
+    title: 'Sačuvaj PDF',
+    defaultPath: path.join(app.getPath('documents'), base + '.pdf'),
+    filters: [{ name: 'PDF', extensions: ['pdf'] }],
+  });
+  if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+  try {
+    const pdf = await win.webContents.printToPDF({ pageSize: 'A4', landscape: true, printBackground: false,
+      margins: { marginType: 'custom', top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 } });
+    fs.writeFileSync(r.filePath, pdf);
     return { ok: true, file: r.filePath };
   } catch (e) {
     return { ok: false, error: String(e.message || e) };

@@ -7,7 +7,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
-/* Layout: one working screen — header, sticky search + brand tabs, product list with four steppers (Magacin / Shop / Belo stanje / Shop Novi Sad) per row; dialogs for add/edit/transfer; history as a second view. */
+/* Layout: one working screen — header, sticky search + brand tabs, product list with three steppers (Magacin / Shop NBGD / Shop Novi Sad) per row; Belo stanje firme is its own view (table by šifra, like the accounting PDF); dialogs for add/edit/transfer; history as a second view. */
 :root{
   --bg:#f6f4f5;
   --surface:#ffffff;
@@ -110,7 +110,7 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
 
 /* list */
 .list{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.thead,.row{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,136px);gap:10px;align-items:center;padding:10px 16px}
+.thead,.row{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,150px);gap:12px;align-items:center;padding:10px 16px}
 .thead{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);background:var(--surface-2);border-bottom:1px solid var(--line);padding-block:9px}
 .thead .num{text-align:center}
 .row+.row{border-top:1px solid var(--line)}
@@ -133,6 +133,59 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
 .qty:hover{background:var(--surface-2)}
 .lv-low .qty{background:var(--warn-soft);color:var(--warn)}
 .lv-out .qty{background:var(--bad-soft);color:var(--bad)}
+.lv-none .qty{color:var(--muted);font-weight:600}
+
+/* belo stanje firme */
+.bhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 16px;flex-wrap:wrap;margin:6px 0 14px}
+.bhead h2{font-family:var(--font-display);font-size:23px;margin:0;letter-spacing:-.01em}
+.bhead p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.bactions{display:flex;gap:10px;flex-wrap:wrap}
+.bwrap{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+.btable{width:100%;border-collapse:collapse;font-size:14.5px}
+.btable th{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);background:var(--surface-2);text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.btable td{padding:8px 12px;border-top:1px solid var(--line);vertical-align:middle}
+.btable tr:first-child td{border-top:0}
+.btable .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.btable .c{text-align:center}
+.btable .sif{font-family:var(--font-mono);font-size:13px;color:var(--muted);white-space:nowrap}
+.btable .bname{border:0;background:transparent;padding:4px 0;text-align:left;font-weight:700;border-radius:6px;overflow-wrap:anywhere}
+.btable .bname:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.btable .stepper{margin-inline:auto}
+.btable tr.flash td{animation:flash 2.4s ease-out}
+.btot{display:grid;grid-template-columns:auto auto;justify-content:end;gap:4px 24px;padding:14px 16px;border-top:1px solid var(--line);background:var(--surface-2);font-size:14px}
+.btot span{color:var(--muted);font-weight:600}
+.btot b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.btot .big{font-size:17px}
+.print-only{display:none}
+@media (max-width:720px){
+  .btable thead{display:none}
+  .btable tr{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:10px 12px;border-top:1px solid var(--line)}
+  .btable tr:first-child{border-top:0}
+  .btable td{border:0;padding:0}
+  .btable td.sif{grid-column:1/-1}
+  .btable td.bn{grid-column:1/-1}
+  .btable td.r::before{content:attr(data-l)" ";color:var(--muted);font-weight:600;font-size:12px}
+  .btable td.q{grid-column:1/-1;justify-self:start}
+  .btable td.q .stepper{grid-template-columns:44px 64px 44px;width:auto}
+}
+@media print{
+  body{background:#fff;color:#000;font-size:11px}
+  .top,.toolbar,.hint,#products-view,#history-view,.demo-note,.toast,.bactions,.no-print{display:none!important}
+  #belo-view{display:block!important}
+  .print-only{display:block}
+  .app{max-width:none;padding:0}
+  .bhead p{color:#000}
+  .bwrap{border:0;border-radius:0;overflow:visible}
+  .btable{font-size:11px}
+  .btable th{background:none;color:#000;border-bottom:1px solid #000;letter-spacing:0;text-transform:none;font-size:11px}
+  .btable td{padding:4px 8px;border-top:0}
+  .btable .stepper{display:none}
+  .btable .qprint{display:inline}
+  .btable .bname{font-weight:400;padding:0}
+  .btot{background:none;border-top:1px solid #000;justify-content:start;font-size:11px}
+  .pco{text-align:right;border-bottom:1px solid #000;padding-bottom:4px;margin-bottom:14px;font-size:10px}
+}
+.qprint{display:none}
 .qty-input{width:100%;min-width:0;border:0;border-inline:1px solid var(--accent);text-align:center;font-size:18px;font-weight:800;background:var(--surface);font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield;padding:0}
 .qty-input::-webkit-inner-spin-button,.qty-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .qty-input:focus{outline:2px solid var(--accent);outline-offset:-2px}
@@ -206,22 +259,24 @@ dialog::backdrop{background:var(--scrim)}
 .desk-actions{display:flex;gap:8px;flex-wrap:wrap}
 #desk-path{display:block;margin-top:4px}
 
-.thead .belo,.cell[data-loc="belo"] .stepper{opacity:.85}
 .floc{display:inline-flex;align-items:center;gap:6px}
 .floc select{height:32px;border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:0 10px;font-size:13px;font-weight:700}
 .stock small.sub{font-weight:600}
 .moverow select{height:40px;border:1.5px solid var(--line);border-radius:9px;background:var(--surface);padding:0 8px;font-weight:700}
 @media (max-width:1000px){
   .thead{display:none}
-  .row{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px;padding:12px 14px}
+  .row{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;padding:12px 14px}
   .pname{grid-column:1/-1}
   .cell{align-items:stretch}
   .cell-label{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
   .stepper{grid-template-columns:40px minmax(0,1fr) 40px;width:100%;height:44px}
 }
+@media (max-width:480px){
+  .row{grid-template-columns:1fr}
+}
 @media (max-width:720px){
   .thead{display:none}
-  .row{grid-template-columns:1fr 1fr;gap:10px 12px;padding:12px 14px}
+  .row{gap:10px 12px;padding:12px 14px}
   .pname{grid-column:1/-1}
   .cell{align-items:stretch}
   .cell-label{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
@@ -258,6 +313,7 @@ dialog::backdrop{background:var(--scrim)}
     <div class="top-actions">
       <div class="seg" aria-label="Prikaz">
         <button type="button" id="view-products" aria-pressed="true">Proizvodi</button>
+        <button type="button" id="view-belo" aria-pressed="false">Belo stanje</button>
         <button type="button" id="view-history" aria-pressed="false">Istorija</button>
       </div>
       <button type="button" class="btn primary" id="add-btn">+ Dodaj proizvod</button>
@@ -287,7 +343,7 @@ dialog::backdrop{background:var(--scrim)}
     <p class="hint">Klikni <b>+</b> ili <b>−</b> da promeniš količinu, ili klikni na broj i upiši tačno stanje. Klik na naziv proizvoda otvara izmene i prebacivanje robe između lokacija.</p>
 
     <div class="list">
-      <div class="thead" aria-hidden="true"><span>Proizvod</span><span class="num">Magacin</span><span class="num">Shop</span><span class="num belo">Belo stanje</span><span class="num">Shop Novi Sad</span></div>
+      <div class="thead" aria-hidden="true"><span>Proizvod</span><span class="num">Magacin</span><span class="num">Shop NBGD</span><span class="num">Shop Novi Sad</span></div>
       <div id="rows"></div>
       <div class="more" id="more" hidden><span id="more-text"></span><button type="button" class="btn" id="more-btn">Prikaži još</button></div>
       <div class="empty" id="empty" hidden>
@@ -297,6 +353,33 @@ dialog::backdrop{background:var(--scrim)}
           <button type="button" class="btn primary" id="empty-add" hidden></button>
           <button type="button" class="btn" id="empty-reset" hidden>Prikaži sve proizvode</button>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="belo-view" hidden>
+    <p class="print-only pco">STAŠA TERAKAJ PR TRGOVINA PUTEM INTERNETA PATRISA NAIL BEOGRAD</p>
+    <div class="bhead">
+      <div>
+        <p>Za skladište: Skladište Mp</p>
+        <h2>Zalihe <span id="b-date"></span></h2>
+        <p class="no-print">Belo stanje firme po šiframa. Količinu menjaš sa + i −, klik na naziv otvara cene.</p>
+      </div>
+      <div class="bactions">
+        <button type="button" class="btn" id="b-print">Štampaj</button>
+        <button type="button" class="btn" id="b-pdf" hidden>Sačuvaj PDF</button>
+        <button type="button" class="btn primary" id="b-add">+ Dodaj artikal</button>
+      </div>
+    </div>
+    <div class="bwrap">
+      <table class="btable">
+        <thead><tr><th>Šifra</th><th>Artikal</th><th class="c">Količina</th><th class="r">Cena</th><th class="r">Vrednost</th><th class="r">Prodajna cena</th></tr></thead>
+        <tbody id="b-rows"></tbody>
+      </table>
+      <div class="btot">
+        <span>Uk. prodajna vrednost</span><b id="b-sell">0,00</b>
+        <span>Ukupna prodajna vrednost sa PDV-om</span><b class="big" id="b-sellvat">0,00</b>
+        <span>Ukupna nabavna vrednost</span><b id="b-buy">0,00</b>
       </div>
     </div>
   </section>
@@ -370,6 +453,32 @@ dialog::backdrop{background:var(--scrim)}
   </form>
 </dialog>
 
+<dialog id="bdlg" aria-labelledby="bdlg-title">
+  <form class="dform" id="bform" novalidate>
+    <div class="dhead">
+      <h2 id="bdlg-title">Nov artikal</h2>
+      <button type="button" class="xbtn" id="bdlg-x" aria-label="Zatvori">×</button>
+    </div>
+    <div class="two">
+      <label class="field" for="b-f-sifra"><span>Šifra</span><input id="b-f-sifra" type="text" autocomplete="off" placeholder="npr. 194"></label>
+      <label class="field" for="b-f-qty"><span>Količina (kom.)</span><input id="b-f-qty" type="number" min="0" step="1" inputmode="numeric"></label>
+    </div>
+    <label class="field" for="b-f-name"><span>Artikal</span><input id="b-f-name" type="text" autocomplete="off" placeholder="npr. Gel 20"></label>
+    <div class="two">
+      <label class="field" for="b-f-cena"><span>Nabavna cena (din.)</span><input id="b-f-cena" type="text" inputmode="decimal" autocomplete="off" placeholder="npr. 495,17"></label>
+      <label class="field" for="b-f-prod"><span>Prodajna cena (din.)</span><input id="b-f-prod" type="text" inputmode="decimal" autocomplete="off" placeholder="npr. 2.000,00"></label>
+    </div>
+    <p class="msg err" id="b-f-err" hidden></p>
+    <div class="dactions">
+      <button type="button" class="btn danger" id="b-del" hidden>Obriši artikal</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" id="b-cancel">Zatvori</button>
+      <button type="submit" class="btn primary" id="b-save">Dodaj artikal</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="application/json" id="seed-belo">[["021","Lamps",42,1818.909285,2669.98081],["038","Apron",7,618.064285,1000],["189","Držač za ruke Anatomic",5,1801.406,5000],["193","Dust collector- podni aspirator",4,17567.8525,18075.7654],["187","Električna turpija",10,25920,32000],["006","Gel 100",103,1488.403786,7500],["009","Gel 12",173,496.325144,1500],["013","Gel 15",125,691.72496,1458.333333],["035","Gel 150",29,1112.518965,3000],["002","Gel 16",173,495.169306,2000],["008","Gel 18",168,607.356547,2450],["037","Gel 250",9,2225.037777,4300],["003","Gel 30",136,878.278823,2458.333333],["190","Gel 300",13,4030.644615,4250],["005","Gel 5",80,426.048375,1541.666667],["007","Gel 50",175,1196.7852,3333.333333],["001","Gel 8",127,437.923149,833.333333],["034","Gel Brush",81,185.419753,1000],["191","Massage bed -Električni Kozmetički / Spa Ležaj Sa 3 Motora – Profesionalni Model",2,71270.705,56105.2978],["186","Mini marathon-mašinica",3,16800,29000],["031","Nail Gell",54,602.665,3500],["032","Palette coloure",16,883.28,900],["024","Scissors",3,296.053333,2800]]</script>
 <script type="application/json" id="seed-history">[{"m":3070,"i":557,"kind":"adjust","loc":"shop","from":7,"to":6,"note":"Prodaja"},{"m":2990,"i":969,"kind":"adjust","loc":"shop","from":7,"to":6,"note":"Prodaja"},{"m":1720,"i":526,"kind":"adjust","loc":"firma","from":3,"to":15,"note":"Prijem robe"},{"m":1560,"i":757,"kind":"adjust","loc":"shop","from":7,"to":5,"note":"Prodaja"},{"m":130,"i":482,"kind":"move","src":"firma","dst":"shop","n":4,"note":""},{"m":70,"i":1305,"kind":"adjust","loc":"firma","from":4,"to":24,"note":"Prijem robe"},{"m":25,"i":1236,"kind":"adjust","loc":"shop","from":12,"to":11,"note":"Prodaja"}]</script>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-msg"></span><button type="button" id="toast-undo">Poništi</button></div>
 
@@ -378,11 +487,11 @@ dialog::backdrop{background:var(--scrim)}
 'use strict';
 var KEY='stasa-magacin-demo-v2';
 var LOW=3,PAGE=100;
-/* Lokacije. "belo" je knjigovodstveno (belo) stanje firme: vodi se posebno i ne ulazi u "Ukupno". */
-var LOCS=['magacin','shop','belo','shopns'];
-var LOC={magacin:'Magacin',shop:'Shop',belo:'Belo stanje',shopns:'Shop Novi Sad'};
-var FROM={magacin:'iz magacina',shop:'iz shopa',belo:'iz belog stanja',shopns:'iz shopa Novi Sad'};
-var TO={magacin:'u magacin',shop:'u shop',belo:'u belo stanje',shopns:'u shop Novi Sad'};
+/* Lokacije robe. Magacin = ono što je na sajtu. Belo stanje firme je poseban spisak po šiframa (state.belo). */
+var LOCS=['magacin','shop','shopns'];
+var LOC={magacin:'Magacin',shop:'Shop NBGD',belo:'Belo stanje',shopns:'Shop Novi Sad'};
+var FROM={magacin:'iz magacina',shop:'iz shopa NBGD',shopns:'iz shopa Novi Sad'};
+var TO={magacin:'u magacin',shop:'u shop NBGD',shopns:'u shop Novi Sad'};
 var PHYS=['magacin','shop','shopns'];
 var CATS=['Patrisa','Sota','Mooz',"DNK'a",'Pribor','Ostalo'];
 function $(s){return document.querySelector(s);}
@@ -395,6 +504,10 @@ function loadSeed(){
   if(DESK){try{var t=DESK.seed();if(!t)throw new Error('nema products.json');SEED_P=JSON.parse(t);return Promise.resolve(SEED_P);}catch(e){return Promise.reject(e);}}
   return fetch('products.json').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){SEED_P=d;return d;});
 }
+function seedBelo(){
+  var rows=[];try{rows=JSON.parse(document.getElementById('seed-belo').textContent);}catch(e){}
+  return {items:rows.map(function(r,i){return {id:'b'+(i+1),sifra:r[0],name:r[1],qty:r[2],cena:r[3],prodajna:r[4]};}),nextId:rows.length+1};
+}
 function seedHistory(){try{return JSON.parse(document.getElementById('seed-history').textContent);}catch(e){return [];}}
 function seed(){
   var now=Date.now();
@@ -405,21 +518,30 @@ function seed(){
     if(h.kind==='move'){e.src=f(h.src);e.dst=f(h.dst);e.n=h.n;}else{e.loc=f(h.loc);e.from=h.from;e.to=h.to;}
     return e;
   });
-  return {v:3,products:products,cats:CATS.slice(),history:history,nextId:products.length+1};
+  return {v:4,products:products,cats:CATS.slice(),history:history,nextId:products.length+1,belo:seedBelo()};
 }
 var RECOVERED=null;
-function validState(s){return !!(s&&(s.v===2||s.v===3)&&Array.isArray(s.products)&&Array.isArray(s.cats)&&Array.isArray(s.history));}
-/* v2 (Firma/Shop) -> v3 (4 lokacije): dosadašnja "Firma" postaje "Magacin". */
+function validState(s){return !!(s&&(s.v===2||s.v===3||s.v===4)&&Array.isArray(s.products)&&Array.isArray(s.cats)&&Array.isArray(s.history));}
+/* v2 (Firma/Shop) -> v3 (4 lokacije): dosadašnja "Firma" postaje "Magacin".
+   v3 -> v4: belo stanje više nije kolona nego poseban spisak po šiframa; Shop je Shop NBGD. */
 function migrate(s){
   if(!validState(s))return null;
-  if(s.v===3)return s;
+  if(s.v===2)migrate3(s);
+  if(s.v===3){
+    s.products.forEach(function(p){delete p.belo;if(p.shopns>0)p.ns=true;});
+    if(!s.belo||!Array.isArray(s.belo.items))s.belo=seedBelo();
+    s.v=4;
+  }
+  return s;
+}
+function migrate3(s){
   var f=function(l){return l==='firma'?'magacin':l;};
   s.products.forEach(function(p){p.magacin=p.firma|0;delete p.firma;p.shop=p.shop|0;p.belo=0;p.shopns=0;});
   s.history.forEach(function(h){
     if(h.loc)h.loc=f(h.loc);if(h.src)h.src=f(h.src);if(h.dst)h.dst=f(h.dst);
     if(h.kind==='new'){h.q={magacin:h.firma|0,shop:h.shop|0};delete h.firma;delete h.shop;}
   });
-  s.v=3;return s;
+  s.v=3;
 }
 function load(){
   if(DESK){try{var r=DESK.load();RECOVERED=r.recoveredFrom||null;if(r.data){var d=migrate(JSON.parse(r.data));if(d)return d;}}catch(e){}return null;}
@@ -489,8 +611,10 @@ function highlight(text,toks){
 /* ---------- helpers ---------- */
 function byId(id){for(var i=0;i<state.products.length;i++)if(state.products[i].id===id)return state.products[i];return null;}
 function level(n){return n===0?'out':(n<=LOW?'low':'ok');}
+/* Shop NS: nula je "nema" samo za proizvode koji se nose u NS; ostali su sivi, ne crveni. */
+function cellLevel(p,loc){var n=p[loc];if(loc==='shopns'&&n===0&&!p.ns)return 'none';return level(n);}
 function isLow(p){var n=p[ui.floc];return n>0&&n<=LOW;}
-function isOut(p){return p[ui.floc]===0;}
+function isOut(p){return p[ui.floc]===0&&(ui.floc!=='shopns'||!!p.ns);}
 function physTotal(p){return PHYS.reduce(function(a,l){return a+(p[l]|0);},0);}
 function catOrder(c){var i=state.cats.indexOf(c);return i<0?999:i;}
 function cmpName(a,b){return a.name.localeCompare(b.name,'sr',{numeric:true,sensitivity:'base'});}
@@ -524,7 +648,7 @@ function compute(){
   return {toks:toks,matched:matched,counts:counts,visible:visible};
 }
 function cellHTML(p,loc){
-  var n=p[loc],lv=level(n);
+  var n=p[loc],lv=cellLevel(p,loc);
   var status=lv==='out'?', nema na stanju':(lv==='low'?', pri kraju':'');
   return '<div class="cell" data-loc="'+loc+'"><span class="cell-label">'+LOC[loc]+'</span>'+
     '<div class="stepper lv-'+lv+'">'+
@@ -625,7 +749,7 @@ function histItemHTML(h,compact){
     what='<span class="loc">'+LOC[h.src]+' → '+LOC[h.dst]+'</span><span class="fromto">prebačeno</span>';
     delta='<span class="delta move">'+h.n+' kom</span>';
   }else if(h.kind==='new'){
-    var q=h.q||{},parts=LOCS.filter(function(l){return q[l];}).map(function(l){return LOC[l]+' <b>'+q[l]+'</b>';});
+    var q=h.q||{},parts=Object.keys(q).filter(function(l){return q[l]&&LOC[l];}).map(function(l){return LOC[l]+' <b>'+q[l]+'</b>';});
     what='<span class="loc">Nov proizvod</span><span class="fromto">'+(parts.length?parts.join(', '):'bez robe')+'</span>';
   }else if(h.kind==='delete'){
     what='<span class="loc">Proizvod obrisan</span>';
@@ -644,6 +768,7 @@ function renderAll(){
   if(ui.cat!=='Sve'&&state.cats.indexOf(ui.cat)<0)ui.cat='Sve';
   renderList();
   if(ui.view==='history')renderHistory();
+  if(ui.view==='belo')renderBelo();
 }
 function flash(id){
   var row=rowsEl.querySelector('.row[data-id="'+id+'"]');if(!row)return;
@@ -677,7 +802,7 @@ function setQty(id,loc,val,kind,focusAct){
   var key=kind+'|'+id+'|'+loc,last=state.history[state.history.length-1];
   var coalesce=kind==='adjust'&&undo&&undo.key===key&&Date.now()-undo.at<5000&&last&&last.kind==='adjust'&&last.pid===id&&last.loc===loc;
   if(!coalesce)snapshot(key,{from:from});
-  p[loc]=val;
+  p[loc]=val;if(loc==='shopns'&&val>0)p.ns=true;
   if(coalesce){last.to=val;last.t=Date.now();if(last.to===last.from)state.history.pop();}
   else state.history.push({t:Date.now(),pid:id,name:p.name,cat:p.cat,kind:kind,loc:loc,from:from,to:val,note:kind==='set'?'Upisano ručno':''});
   undo.at=Date.now();
@@ -738,14 +863,154 @@ document.querySelectorAll('.fchip').forEach(function(b){
 $('#empty-reset').addEventListener('click',function(){ui.cat='Sve';ui.filter=null;resetLimit();if(!tokens(ui.q).length||!compute().matched.length)setQuery('');else renderList();});
 $('#empty-add').addEventListener('click',function(){openAdd(ui.q.trim());});
 
+/* ---------- belo stanje firme ---------- */
+function money(n){
+  var neg=n<0,x=Math.abs(n).toFixed(2).split('.');
+  return (neg?'−':'')+x[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+x[1];
+}
+function parseMoney(v){
+  v=String(v).trim().replace(/\s/g,'');if(!v)return NaN;
+  if(v.indexOf(',')>=0)v=v.replace(/\./g,'').replace(',','.');
+  var n=Number(v);return Number.isFinite(n)&&n>=0?n:NaN;
+}
+function todayStr(){var d=new Date();return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();}
+function bItems(){return state.belo.items;}
+function bById(id){var a=bItems();for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null;}
+function bSort(a,b){return a.name.localeCompare(b.name,'sr',{numeric:true,sensitivity:'base'});}
+function bRowHTML(it){
+  var lv=level(it.qty);
+  return '<tr data-id="'+it.id+'">'+
+    '<td class="sif">'+esc(it.sifra)+'</td>'+
+    '<td class="bn"><button type="button" class="bname" data-act="bopen" title="Izmeni artikal i cene">'+esc(it.name)+'</button></td>'+
+    '<td class="c q"><div class="stepper lv-'+lv+'">'+
+      '<button type="button" class="sbtn" data-act="bdec" aria-label="Skini 1 komad, '+esc(it.name)+'"'+(it.qty===0?' disabled':'')+'>−</button>'+
+      '<button type="button" class="qty" data-act="bedit" aria-label="Količina '+it.qty+' kom. Klikni da upišeš tačnu količinu" title="Klikni da upišeš tačnu količinu">'+it.qty+'</button>'+
+      '<button type="button" class="sbtn" data-act="binc" aria-label="Dodaj 1 komad, '+esc(it.name)+'">+</button>'+
+    '</div><span class="qprint">'+it.qty+',00 Kom</span></td>'+
+    '<td class="r" data-l="Cena">'+money(it.cena)+'</td>'+
+    '<td class="r" data-l="Vrednost">'+money(it.qty*it.cena)+'</td>'+
+    '<td class="r" data-l="Prodajna">'+money(it.prodajna)+'</td></tr>';
+}
+function renderBeloTotals(){
+  var buy=0,sell=0;bItems().forEach(function(it){buy+=it.qty*it.cena;sell+=it.qty*it.prodajna;});
+  $('#b-buy').textContent=money(buy);$('#b-sell').textContent=money(sell);$('#b-sellvat').textContent=money(sell*1.2);
+}
+function renderBelo(){
+  $('#b-date').textContent=todayStr();
+  var items=bItems().slice().sort(bSort);
+  $('#b-rows').innerHTML=items.length?items.map(bRowHTML).join(''):'<tr><td colspan="6" class="hempty">Još nema artikala. Dodaj prvi sa „+ Dodaj artikal“.</td></tr>';
+  renderBeloTotals();
+}
+function bUpdateRow(id,focusAct){
+  var tr=$('#b-rows').querySelector('tr[data-id="'+id+'"]'),it=bById(id);if(!tr||!it){renderBelo();return;}
+  var tmp=document.createElement('tbody');tmp.innerHTML=bRowHTML(it);var nr=tmp.firstElementChild;tr.replaceWith(nr);
+  if(focusAct){var t=nr.querySelector('[data-act="'+focusAct+'"]');if(t&&!t.disabled)t.focus();else{var q=nr.querySelector('.qty');if(q)q.focus();}}
+  renderBeloTotals();
+}
+function bSetQty(id,val,kind,focusAct){
+  var it=bById(id);if(!it)return;
+  val=Math.max(0,Math.round(val));var from=it.qty;
+  if(val===from){bUpdateRow(id,focusAct);return;}
+  var key='b'+kind+'|'+id,last=state.history[state.history.length-1];
+  var coalesce=kind==='adjust'&&undo&&undo.key===key&&Date.now()-undo.at<5000&&last&&last.kind==='adjust'&&last.pid===id;
+  if(!coalesce)snapshot(key,{from:from});
+  it.qty=val;
+  if(coalesce){last.to=val;last.t=Date.now();if(last.to===last.from)state.history.pop();}
+  else state.history.push({t:Date.now(),pid:id,name:it.name,cat:'Belo stanje',kind:kind,loc:'belo',from:from,to:val,note:kind==='set'?'Upisano ručno':''});
+  undo.at=Date.now();save();bUpdateRow(id,focusAct||(kind==='adjust'?null:'bedit'));
+  toast(it.name+' · Belo stanje '+undo.from+' → '+val,true);
+}
+function bStartEdit(tr){
+  var it=bById(tr.dataset.id),btn=tr.querySelector('.qty');if(!it||!btn)return;
+  var inp=document.createElement('input');
+  inp.type='number';inp.min='0';inp.step='1';inp.inputMode='numeric';inp.className='qty-input';inp.value=it.qty;inp.setAttribute('aria-label','Nova količina');
+  btn.replaceWith(inp);inp.focus();inp.select();
+  var done=false;
+  function finish(commit,viaKey){
+    if(done)return;done=true;
+    if(commit){var v=parseInt(inp.value,10);if(Number.isFinite(v)&&v>=0){bSetQty(it.id,v,'set',viaKey?'bedit':null);return;}}
+    bUpdateRow(it.id,viaKey?'bedit':null);
+  }
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();finish(true,true);}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(false,true);}});
+  inp.addEventListener('blur',function(){finish(true,false);});
+}
+$('#b-rows').addEventListener('click',function(e){
+  var b=e.target.closest('[data-act]');if(!b)return;var tr=b.closest('tr');if(!tr)return;var it=bById(tr.dataset.id);if(!it)return;
+  switch(b.dataset.act){
+    case 'binc':bSetQty(it.id,it.qty+1,'adjust','binc');break;
+    case 'bdec':if(it.qty>0)bSetQty(it.id,it.qty-1,'adjust','bdec');break;
+    case 'bedit':bStartEdit(tr);break;
+    case 'bopen':openBelo(it.id);break;
+  }
+});
+var bdlg=$('#bdlg'),bEditing=null,bDelArmed=false,bDelTimer=null;
+function bResetDel(){bDelArmed=false;clearTimeout(bDelTimer);var d=$('#b-del');d.textContent='Obriši artikal';d.classList.remove('armed');}
+function openBelo(id){
+  var it=id?bById(id):null;bEditing=it?it.id:null;
+  $('#bdlg-title').textContent=it?'Izmena artikla':'Nov artikal';
+  $('#b-f-sifra').value=it?it.sifra:'';$('#b-f-name').value=it?it.name:'';$('#b-f-qty').value=it?it.qty:0;
+  $('#b-f-cena').value=it?money(it.cena):'';$('#b-f-prod').value=it?money(it.prodajna):'';
+  $('#b-del').hidden=!it;$('#b-f-err').hidden=true;$('#b-save').textContent=it?'Sačuvaj izmene':'Dodaj artikal';bResetDel();
+  bdlg.showModal();$(it?'#b-f-name':'#b-f-sifra').focus();
+}
+function bErr(m,f){var e=$('#b-f-err');e.textContent=m;e.hidden=false;if(f)$(f).focus();}
+$('#bform').addEventListener('submit',function(e){
+  e.preventDefault();$('#b-f-err').hidden=true;
+  var sifra=$('#b-f-sifra').value.trim(),name=$('#b-f-name').value.trim(),qty=clampInt($('#b-f-qty').value);
+  var cena=parseMoney($('#b-f-cena').value),prod=parseMoney($('#b-f-prod').value);
+  if(!sifra)return bErr('Upiši šifru artikla.','#b-f-sifra');
+  if(!name)return bErr('Upiši naziv artikla.','#b-f-name');
+  var dup=bItems().filter(function(x){return x.sifra===sifra&&x.id!==bEditing;})[0];
+  if(dup)return bErr('Šifra '+sifra+' je već dodeljena artiklu „'+dup.name+'“.','#b-f-sifra');
+  if(!Number.isFinite(cena))return bErr('Upiši nabavnu cenu, npr. 495,17.','#b-f-cena');
+  if(!Number.isFinite(prod))return bErr('Upiši prodajnu cenu, npr. 2.000,00.','#b-f-prod');
+  var it;
+  if(bEditing){
+    it=bById(bEditing);snapshot('bedit|'+bEditing);
+    if(it.qty!==qty)state.history.push({t:Date.now(),pid:it.id,name:name,cat:'Belo stanje',kind:'set',loc:'belo',from:it.qty,to:qty,note:'Upisano ručno'});
+    it.sifra=sifra;it.name=name;it.qty=qty;it.cena=cena;it.prodajna=prod;
+  }else{
+    snapshot('badd');it={id:'b'+(state.belo.nextId++),sifra:sifra,name:name,qty:qty,cena:cena,prodajna:prod};
+    state.belo.items.push(it);
+    state.history.push({t:Date.now(),pid:it.id,name:name,cat:'Belo stanje',kind:'new',q:{belo:qty},note:''});
+  }
+  save();bdlg.close();renderBelo();
+  var tr=$('#b-rows').querySelector('tr[data-id="'+it.id+'"]');if(tr){tr.classList.add('flash');tr.scrollIntoView({block:'center'});setTimeout(function(){tr.classList.remove('flash');},2500);}
+  toast((bEditing?'Sačuvano: ':'Dodato: ')+name,true);
+});
+$('#b-del').addEventListener('click',function(){
+  if(!bDelArmed){bDelArmed=true;this.textContent='Klikni ponovo za brisanje';this.classList.add('armed');bDelTimer=setTimeout(bResetDel,4000);return;}
+  bResetDel();var it=bById(bEditing);if(!it)return;
+  snapshot('bdel|'+it.id);state.belo.items=state.belo.items.filter(function(x){return x.id!==it.id;});
+  state.history.push({t:Date.now(),pid:it.id,name:it.name,cat:'Belo stanje',kind:'delete',note:''});
+  save();bdlg.close();renderBelo();toast('Obrisano: '+it.name,true);
+});
+$('#b-add').addEventListener('click',function(){openBelo(null);});
+$('#bdlg-x').addEventListener('click',function(){bdlg.close();});
+$('#b-cancel').addEventListener('click',function(){bdlg.close();});
+bdlg.addEventListener('click',function(e){if(e.target===bdlg)bdlg.close();});
+bdlg.addEventListener('close',bResetDel);
+$('#b-print').addEventListener('click',function(){window.print();});
+if(DESK&&DESK.savePdf){
+  $('#b-pdf').hidden=false;
+  $('#b-pdf').addEventListener('click',function(){
+    DESK.savePdf('Zalihe '+todayStr()).then(function(r){
+      if(r.ok)toast('PDF je sačuvan: '+r.file,false);else if(!r.canceled)toast('PDF nije sačuvan: '+r.error,false);
+    });
+  });
+}
+
 /* ---------- views ---------- */
 function setView(v){
   ui.view=v;
-  $('#products-view').hidden=v!=='products';$('#history-view').hidden=v!=='history';
+  $('#products-view').hidden=v!=='products';$('#history-view').hidden=v!=='history';$('#belo-view').hidden=v!=='belo';
   $('#view-products').setAttribute('aria-pressed',String(v==='products'));
   $('#view-history').setAttribute('aria-pressed',String(v==='history'));
-  if(v==='history')renderHistory();else renderList();
+  $('#view-belo').setAttribute('aria-pressed',String(v==='belo'));
+  $('#add-btn').hidden=v==='belo';
+  if(v==='history')renderHistory();else if(v==='belo')renderBelo();else renderList();
 }
+$('#view-belo').addEventListener('click',function(){setView('belo');});
 $('#view-products').addEventListener('click',function(){setView('products');});
 $('#view-history').addEventListener('click',function(){setView('history');});
 
@@ -813,7 +1078,7 @@ $('#pform').addEventListener('submit',function(e){
     var q={};LOCS.forEach(function(l){q[l]=clampInt($('#f-q-'+l).value);});
     snapshot('add');
     if(state.cats.indexOf(cat)<0)state.cats.push(cat);
-    var np={id:'p'+(state.nextId++),name:name,sku:sku,cat:cat,info:'',extra:''};LOCS.forEach(function(l){np[l]=q[l];});
+    var np={id:'p'+(state.nextId++),name:name,sku:sku,cat:cat,info:'',extra:''};LOCS.forEach(function(l){np[l]=q[l];});if(q.shopns>0)np.ns=true;
     state.products.push(np);
     state.history.push({t:Date.now(),pid:np.id,name:name,cat:cat,kind:'new',q:q,note:''});
     save();closeDlg();
@@ -835,7 +1100,7 @@ $('#move-btn').addEventListener('click',function(){
     if(n<1){msg.textContent='Upiši koliko komada prebacuješ.';msg.classList.add('err');msg.hidden=false;return;}
     if(n>p[src]){msg.textContent=LOC[src]+' ima samo '+p[src]+' kom.';msg.classList.add('err');msg.hidden=false;return;}
     snapshot('move|'+p.id);
-    p[src]-=n;p[dst]+=n;
+    p[src]-=n;p[dst]+=n;if(dst==='shopns')p.ns=true;
     state.history.push({t:Date.now(),pid:p.id,name:p.name,cat:p.cat,kind:'move',src:src,dst:dst,n:n,note:''});
     save();renderEditExtras(p);updateRow(p.id);renderMeta();
     msg.textContent='Prebačeno '+n+' kom. '+FROM[src]+' '+TO[dst]+'.';msg.classList.add('ok');msg.hidden=false;
@@ -872,7 +1137,7 @@ $('#reset-demo').addEventListener('click',function(){
 
 /* ---------- keyboard ---------- */
 document.addEventListener('keydown',function(e){
-  if(dlg.open)return;
+  if(dlg.open||$('#bdlg').open)return;
   var tag=(e.target.tagName||'').toLowerCase();
   var typing=tag==='input'||tag==='textarea'||tag==='select'||e.target.isContentEditable;
   var k=(e.key||'').toLowerCase();

@@ -1,6 +1,6 @@
 # Stasa Magacin
 
-Program (Windows i Linux/SteamOS) za praćenje stanja robe (stasa.rs) na četiri lokacije: **Magacin**, **Shop**, **Belo stanje** (knjigovodstveno, ne ulazi u „Ukupno") i **Shop Novi Sad**.
+Program (Windows i Linux/SteamOS) za praćenje stanja robe (stasa.rs): **Magacin** (ono što je na sajtu), **Shop NBGD** i **Shop Novi Sad**, plus poseban ekran **Belo stanje firme** po šiframa (količina, nabavna i prodajna cena, zbirovi kao u knjigovodstvenom izveštaju, štampa i PDF).
 
 ## Instalacija na Windows
 Preuzmi `Stasa-Magacin-Setup-x.y.z.exe` (GitHub → Actions → „Instalacije (Windows i Linux)" → poslednje pokretanje → Artifacts)

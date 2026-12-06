@@ -9,5 +9,6 @@ contextBridge.exposeInMainWorld('stasaDesktop', {
   openFolder: () => ipcRenderer.invoke('store:open-folder'),
   exportBackup: () => ipcRenderer.invoke('store:export'),
   importBackup: () => ipcRenderer.invoke('store:import'),
+  savePdf: (name) => ipcRenderer.invoke('store:pdf', String(name || '')),
   onSaveError: (cb) => ipcRenderer.on('save-error', (_e, msg) => cb(String(msg))),
 });
