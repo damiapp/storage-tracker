@@ -257,6 +257,18 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
 .delta.down{background:var(--bad-soft);color:var(--bad)}
 .delta.move{background:var(--surface-2);color:var(--fg)}
 .hempty{padding:24px 16px;color:var(--muted);text-align:center}
+.tabn{margin-left:6px;font-size:11.5px;font-weight:800;background:var(--bad-soft);color:var(--bad);padding:1px 7px;border-radius:999px;font-variant-numeric:tabular-nums}
+.site-run{font-weight:700;color:var(--fg)!important}
+.site-run.stale{color:var(--bad)!important}
+.site-tools{display:grid;gap:10px}
+.site-f{display:flex;flex-wrap:wrap;gap:6px}
+.site-f .fchip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.stable .sname{font-weight:700;overflow-wrap:anywhere}
+.stable .ssub{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:3px;font-size:12.5px;color:var(--muted)}
+.stable .diff{color:var(--bad);font-weight:800}
+.stable .soft{color:var(--muted);font-weight:600}
+.stable td.act{text-align:right;white-space:nowrap}
+.stable td.act .btn{padding:6px 12px;font-size:13px}
 .compact-list{background:transparent;border:0;border-radius:0}
 .hitem.compact{grid-template-columns:88px minmax(0,1fr) auto;padding:8px 0}
 
@@ -356,6 +368,7 @@ dialog::backdrop{background:var(--scrim)}
         <button type="button" id="view-ns" aria-pressed="false" hidden>Shop NS</button>
         <button type="button" id="view-belo" aria-pressed="false">Belo stanje</button>
         <button type="button" id="view-history" aria-pressed="false">Istorija</button>
+        <button type="button" id="view-site" aria-pressed="false" hidden title="Poređenje sa sajtom stasa.rs">Sajt<b class="tabn" id="site-n" hidden></b></button>
       </div>
       <button type="button" class="btn primary" id="add-btn">+ Dodaj proizvod</button>
     </div>
@@ -469,6 +482,42 @@ dialog::backdrop{background:var(--scrim)}
       <span class="sku" id="hist-count"></span>
     </div>
     <ol class="hist" id="hist"></ol>
+  </section>
+
+  <section id="site-view" hidden>
+    <div class="bhead">
+      <div>
+        <h2>Sajt stasa.rs</h2>
+        <p>Magacin u programu treba da bude isto što i stanje na sajtu. Podaci sa sajta stižu sami jednom dnevno.</p>
+        <p class="site-run" id="site-run"></p>
+      </div>
+      <div class="bactions">
+        <button type="button" class="btn" id="site-refresh">Osveži</button>
+        <button type="button" class="btn primary" id="site-bulk" hidden></button>
+      </div>
+    </div>
+    <div class="toolbar site-tools">
+      <label class="search" for="site-q">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="site-q" type="search" autocomplete="off" spellcheck="false" placeholder="Traži po nazivu ili šifri" aria-label="Pretraga poređenja sa sajtom">
+      </label>
+      <div class="filters site-f" id="site-f">
+        <button type="button" class="fchip" data-sf="qty" title="Sajt prati tačnu količinu, a ona nije ista kao u Magacinu"><span class="dot bad"></span>Druga količina <b data-n="qty">0</b></button>
+        <button type="button" class="fchip" data-sf="stock" title="Sajt ne prati količinu, samo ima/nema, i to se ne slaže sa Magacinom"><span class="dot warn"></span>Ima/nema se ne slaže <b data-n="stock">0</b></button>
+        <button type="button" class="fchip" data-sf="price" title="Cena na sajtu nije ista kao prodajna cena u programu">Druga cena <b data-n="price">0</b></button>
+        <button type="button" class="fchip" data-sf="nosite" title="Proizvod je u programu, a na sajtu ga nema">Nije na sajtu <b data-n="nosite">0</b></button>
+        <button type="button" class="fchip" data-sf="onlysite" title="Proizvod je na sajtu, a u programu ga nema">Samo na sajtu <b data-n="onlysite">0</b></button>
+        <button type="button" class="fchip" data-sf="all" title="Svi proizvodi koji su povezani sa sajtom">Svi povezani <b data-n="all">0</b></button>
+      </div>
+    </div>
+    <p class="hint" id="site-hint"></p>
+    <div class="bwrap">
+      <table class="btable stable">
+        <thead><tr><th>Proizvod</th><th class="r">Magacin</th><th class="r">Sajt</th><th class="r">Cena u programu</th><th class="r">Cena na sajtu</th><th></th></tr></thead>
+        <tbody id="site-rows"></tbody>
+      </table>
+    </div>
+    <div class="more" id="site-more" hidden><span id="site-more-text"></span><button type="button" class="btn" id="site-more-btn">Prikaži još</button></div>
   </section>
 
   <footer class="demo-note" id="desk-note" hidden>
@@ -816,9 +865,10 @@ function renderMeta(c){
   fl.value=ui.floc;
   $('#n-low').textContent=state.products.filter(isLow).length;
   $('#n-out').textContent=state.products.filter(isOut).length;
-  document.querySelectorAll('.fchip').forEach(function(b){b.setAttribute('aria-pressed',String(ui.filter===b.dataset.f));});
+  document.querySelectorAll('.fchip[data-f]').forEach(function(b){b.setAttribute('aria-pressed',String(ui.filter===b.dataset.f));});
   $('#shown').textContent='Pronađeno '+fmtN(c.visible.length)+' od '+fmtN(state.products.length)+' proizvoda';
   $('#total-count').textContent=fmtN(state.products.length);
+  if(SITE&&SITE.rows.length)siteBadge();
   return c;
 }
 function fmtN(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
@@ -909,6 +959,7 @@ function renderAll(){
   renderList();
   if(ui.view==='history')renderHistory();
   if(ui.view==='belo')renderBelo();
+  if(ui.view==='site')renderSite();
 }
 function flash(id){
   var row=rowsEl.querySelector('.row[data-id="'+id+'"]');if(!row)return;
@@ -923,9 +974,10 @@ function snapshot(key,extra){nsUndo=null;undo=Object.assign({snap:JSON.stringify
 function doUndo(){
   if(!undo&&nsUndo){var nu=nsUndo;nsUndo=null;nsUndoOp(nu);renderNS();toast('Vraćeno na prethodno stanje.',false);return;}
   if(!undo)return;
-  var cl=undo.cloud||[];
+  var cl=undo.cloud||[],pr=undo.prices||[];
   state=JSON.parse(undo.snap);undo=null;
   cl.slice().reverse().forEach(nsUndoOp);
+  pr.forEach(function(id){var p=byId(id);if(p)nsProductPrice(p);});
   save();renderAll();
   toast('Vraćeno na prethodno stanje.',false);
 }
@@ -1002,7 +1054,7 @@ catsEl.addEventListener('click',function(e){
   ui.cat=b.dataset.cat;resetLimit();renderList();
   var nb=catsEl.querySelector('.cat[data-cat="'+CSS.escape(ui.cat)+'"]');if(nb)nb.focus();
 });
-document.querySelectorAll('.fchip').forEach(function(b){
+document.querySelectorAll('.fchip[data-f]').forEach(function(b){
   b.addEventListener('click',function(){ui.filter=ui.filter===b.dataset.f?null:b.dataset.f;resetLimit();renderList();});
 });
 $('#empty-reset').addEventListener('click',function(){ui.cat='Sve';ui.filter=null;resetLimit();if(!tokens(ui.q).length||!compute().matched.length)setQuery('');else renderList();});
@@ -1148,18 +1200,20 @@ if(DESK&&DESK.savePdf){
 /* ---------- views ---------- */
 function setView(v){
   ui.view=v;
-  $('#products-view').hidden=v!=='products';$('#history-view').hidden=v!=='history';$('#belo-view').hidden=v!=='belo';$('#ns-view').hidden=v!=='ns';
+  $('#products-view').hidden=v!=='products';$('#site-view').hidden=v!=='site';$('#view-site').setAttribute('aria-pressed',String(v==='site'));$('#history-view').hidden=v!=='history';$('#belo-view').hidden=v!=='belo';$('#ns-view').hidden=v!=='ns';
   $('#view-ns').setAttribute('aria-pressed',String(v==='ns'));
   $('#view-products').setAttribute('aria-pressed',String(v==='products'));
   $('#view-history').setAttribute('aria-pressed',String(v==='history'));
   $('#view-belo').setAttribute('aria-pressed',String(v==='belo'));
-  $('#add-btn').hidden=v==='belo'||v==='ns'||NS.role==='ns';
+  $('#add-btn').hidden=v==='belo'||v==='ns'||v==='site'||NS.role==='ns';
+  if(v==='site'){renderSite();return;}
   if(v==='history')renderHistory();else if(v==='belo')renderBelo();else if(v==='ns')renderNS();else renderList();
 }
 $('#view-belo').addEventListener('click',function(){setView('belo');});
 $('#view-ns').addEventListener('click',function(){setView('ns');});
 $('#view-products').addEventListener('click',function(){setView('products');});
 $('#view-history').addEventListener('click',function(){setView('history');});
+$('#view-site').addEventListener('click',function(){setView('site');});
 
 /* ---------- dialog ---------- */
 var dlg=$('#pdlg'),editingId=null;
@@ -1223,6 +1277,7 @@ $('#pform').addEventListener('submit',function(e){
     save();closeDlg();
     if(ui.cat!=='Sve'&&ui.cat!==cat)ui.cat=cat;
     if(ui.view==='history')renderHistory();
+    if(ui.view==='site'){renderSite();toast('Sačuvano: '+name,true);return;}
     reveal(p.id);toast('Sačuvano: '+name,true);
   }else{
     var q={};LOCS.forEach(function(l){q[l]=clampInt($('#f-q-'+l).value);});
@@ -1233,6 +1288,7 @@ $('#pform').addEventListener('submit',function(e){
     state.history.push({t:Date.now(),pid:np.id,name:name,cat:cat,kind:'new',q:q,note:''});
     if(q.shopns>0){var cu=nsFromProduct(np,0,q.shopns,'move_in','Nov proizvod');if(cu)undo.cloud=[cu];}
     save();closeDlg();
+    if(ui.view==='site'){renderSite();toast('Dodato: '+name,true);return;}
     ui.filter=null;ui.cat=cat;setQuery('');
     if(ui.view!=='products')setView('products');
     reveal(np.id);toast('Dodato: '+name,true);
@@ -1623,6 +1679,199 @@ function nsProductPrice(p){
   var it=nsByRef(p.id);if(it&&it.price!==(p.price||0))nsDo({t:'save',item:it.id,ref:p.id,name:it.name,sku:it.sku,cat:it.cat,price:p.price||0,qty:it.qty});
 }
 
+/* ---------- sajt stasa.rs: poređenje sa Magacinom ----------
+   Skripta na serveru sajta (sajt/stasa-sync.php) jednom dnevno šalje spisak proizvoda u tabelu site_products.
+   Ovde se svaki proizvod iz programa poveže sa proizvodom na sajtu (zapamćen ID, pa šifra, pa naziv)
+   i uporedi: kolona Magacin = stanje na sajtu, prodajna cena = cena na sajtu. */
+var SITE={rows:[],run:null,err:null,loading:false,f:'qty',q:'',limit:PAGE,match:{},claimed:{},lists:null};
+var SITE_KEY='stasa-site-cache';
+function siteKey(s){return norm(s).replace(/[^a-z0-9]+/g,' ').trim();}
+function sitePrice(r){return r.regular_price!=null&&r.regular_price>0?r.regular_price:r.price;}
+function siteInit(){
+  $('#view-site').hidden=false;
+  try{var c=JSON.parse(localStorage.getItem(SITE_KEY)||'null');if(c&&Array.isArray(c.rows)){SITE.rows=c.rows;SITE.run=c.run;}}catch(e){}
+  siteBadge();siteFetch();
+}
+function siteFetch(){
+  if(!NS.on||NS.role!=='admin'||SITE.loading)return;
+  SITE.loading=true;if(ui.view==='site')renderSiteRun();
+  var c=NS.client,all=[];
+  function page(from){
+    return c.from('site_products').select('wc_id,parent_id,name,sku,cat,status,managed,qty,stock_status,price,regular_price')
+      .order('wc_id').range(from,from+999).then(function(r){if(r.error)throw r.error;all=all.concat(r.data);if(r.data.length===1000)return page(from+1000);});
+  }
+  Promise.all([page(0),c.from('site_runs').select('at,products,managed').order('at',{ascending:false}).limit(1)]).then(function(rs){
+    if(rs[1].error)throw rs[1].error;
+    SITE.rows=all.map(function(x){x.price=x.price==null?null:num(x.price);x.regular_price=x.regular_price==null?null:num(x.regular_price);return x;});
+    SITE.run=rs[1].data[0]||null;SITE.err=null;
+    try{localStorage.setItem(SITE_KEY,JSON.stringify({rows:SITE.rows,run:SITE.run}));}catch(e){}
+  }).catch(function(e){
+    SITE.err=isNetErr(e)?'Nema interneta, prikazani su poslednji preuzeti podaci sa sajta.':'Podaci sa sajta nisu preuzeti: '+(e.message||e);
+  }).then(function(){SITE.loading=false;siteBadge();if(ui.view==='site')renderSite();});
+}
+/* Povezivanje proizvoda: 1) zapamćen ID sa sajta, 2) šifra (SKU), 3) isti naziv. Svaki proizvod sa sajta ide samo jednom. */
+function siteLink(){
+  SITE.match={};SITE.claimed={};
+  if(!state||!SITE.rows.length)return;
+  var byWc={},bySku={},byName={},m=SITE.match,cl=SITE.claimed,changed=false;
+  SITE.rows.forEach(function(r){
+    byWc[r.wc_id]=r;
+    if(r.sku){var k=r.sku.toLowerCase();(bySku[k]=bySku[k]||[]).push(r);}
+    var n=siteKey(r.name);(byName[n]=byName[n]||[]).push(r);
+  });
+  function pick(list){
+    if(!list)return null;
+    var free=list.filter(function(r){return !cl[r.wc_id];});
+    free.sort(function(a,b){return (a.status==='publish'?0:1)-(b.status==='publish'?0:1);});
+    return free[0]||null;
+  }
+  function link(p,r){m[p.id]=r;cl[r.wc_id]=1;if(p.wc!==r.wc_id){p.wc=r.wc_id;changed=true;}}
+  var ps=state.products;
+  ps.forEach(function(p){if(p.wc&&byWc[p.wc]&&!cl[p.wc])link(p,byWc[p.wc]);});
+  ps.forEach(function(p){if(!m[p.id]&&p.sku){var r=pick(bySku[p.sku.toLowerCase()]);if(r)link(p,r);}});
+  ps.forEach(function(p){if(!m[p.id]){var r=pick(byName[siteKey(p.name)]);if(r)link(p,r);}});
+  ps.forEach(function(p){if(!m[p.id]&&p.wc){delete p.wc;changed=true;}});
+  if(changed)save();
+}
+function siteCompute(){
+  siteLink();
+  var L={qty:[],stock:[],price:[],nosite:[],onlysite:[],all:[]};
+  if(!state||!SITE.rows.length){SITE.lists=L;return L;}
+  state.products.forEach(function(p){
+    var r=SITE.match[p.id];
+    if(!r){L.nosite.push({p:p});return;}
+    var x={p:p,r:r};L.all.push(x);
+    if(r.managed){if(Math.max(0,r.qty|0)!==p.magacin)L.qty.push(x);}
+    else if((r.stock_status==='instock'&&p.magacin===0)||(r.stock_status==='outofstock'&&p.magacin>0))L.stock.push(x);
+    var sp=sitePrice(r);if(sp!=null&&sp>0&&Math.abs(sp-(p.price||0))>=0.01)L.price.push(x);
+  });
+  SITE.rows.forEach(function(r){if(!SITE.claimed[r.wc_id]&&r.status==='publish')L.onlysite.push({r:r});});
+  SITE.lists=L;return L;
+}
+function siteBadge(){
+  var b=$('#site-n');if(!b)return;
+  var L=siteCompute(),n=L.qty.length+L.stock.length;
+  b.hidden=!n;b.textContent=fmtN(n);
+  $('#view-site').title=n?n+' '+plural(n,'razlika','razlike','razlika')+' u stanju između programa i sajta':'Poređenje sa sajtom stasa.rs';
+}
+function fmtDateTime(t){var d=new Date(t);return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()+'. u '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function renderSiteRun(){
+  var el=$('#site-run'),run=SITE.run,txt,stale=false;
+  if(SITE.loading&&!SITE.rows.length)txt='Preuzimam podatke sa sajta…';
+  else if(!run)txt='Podaci sa sajta još nisu stigli. Skripta na serveru sajta treba da se podesi (uputstvo: sajt/README.md).';
+  else{
+    var age=Date.now()-new Date(run.at).getTime();stale=age>36*3600e3;
+    txt='Poslednji uvoz sa sajta: '+fmtDateTime(run.at)+' · '+fmtN(run.products)+' proizvoda, od toga '+fmtN(run.managed)+' sa praćenjem količine';
+    if(stale)txt+='. Uvoz kasni više od dan i po: proveri Cron Job u cPanel-u.';
+  }
+  if(SITE.err)txt+=' · '+SITE.err;
+  el.textContent=txt;el.classList.toggle('stale',stale||!!SITE.err);
+  $('#site-refresh').disabled=SITE.loading;$('#site-refresh').textContent=SITE.loading?'Preuzimam…':'Osveži';
+}
+var SITE_HINT={
+  qty:'Sajt za ove proizvode prati tačnu količinu i ona nije ista kao Magacin u programu. „Preuzmi“ upisuje količinu sa sajta u Magacin (može da se poništi).',
+  stock:'Za ove proizvode sajt ne prati količinu, nego samo piše ima ili nema, a to se ne slaže sa Magacinom. Ispravi na sajtu ili u Magacinu. Najbolje je na sajtu uključiti praćenje količine (WooCommerce: Zalihe → Upravljaj zalihama).',
+  price:'Cena na sajtu (redovna, bez akcije) nije ista kao prodajna cena u programu. „Preuzmi“ upisuje cenu sa sajta u program i u Shop NS.',
+  nosite:'Ovi proizvodi su u programu, a na sajtu ih nema (obrisani, u otpadu ili drugačijeg naziva). Ako je samo drugi naziv, ispravi naziv ili šifru da bude ista kao na sajtu.',
+  onlysite:'Ovi proizvodi su objavljeni na sajtu, a u programu ih nema. „Dodaj u program“ otvara nov proizvod sa podacima sa sajta.',
+  all:'Svi proizvodi iz programa koji su povezani sa proizvodom na sajtu.'
+};
+function siteFiltered(){
+  var L=SITE.lists||siteCompute(),list=L[SITE.f]||[],toks=tokens(SITE.q);
+  if(!toks.length)return list;
+  return list.filter(function(x){
+    var h=norm([x.p?x.p.name:'',x.p?x.p.sku||'':'',x.r?x.r.name:'',x.r?x.r.sku:''].join(' '));
+    return toks.every(function(t){return h.indexOf(t)>=0;});
+  });
+}
+function siteQtyHTML(r){
+  if(!r)return '<span class="soft">nema na sajtu</span>';
+  if(r.managed)return fmtN(Math.max(0,r.qty|0));
+  return '<span class="soft" title="Sajt ne prati tačnu količinu">'+(r.stock_status==='instock'?'ima':r.stock_status==='onbackorder'?'po porudžbini':'nema')+'</span>';
+}
+function siteRowHTML(x){
+  var p=x.p,r=x.r,sp=r?sitePrice(r):null;
+  var qd=p&&r&&r.managed&&Math.max(0,r.qty|0)!==p.magacin;
+  var sd=p&&r&&!r.managed&&((r.stock_status==='instock'&&p.magacin===0)||(r.stock_status==='outofstock'&&p.magacin>0));
+  var pd=p&&r&&sp!=null&&sp>0&&Math.abs(sp-(p.price||0))>=0.01;
+  var name=p?p.name:r.name,sub=[];
+  if(p&&p.cat)sub.push('<span class="chip">'+esc(p.cat)+'</span>');
+  var sku=(p&&p.sku)||(r&&r.sku);if(sku)sub.push('<span class="sku">šifra '+esc(sku)+'</span>');
+  if(p&&r&&siteKey(r.name)!==siteKey(p.name))sub.push('<span>na sajtu: '+esc(r.name)+'</span>');
+  if(r&&r.status!=='publish')sub.push('<span>na sajtu: '+(r.status==='draft'?'nacrt':'privatno')+'</span>');
+  if(r&&r.price!=null&&r.regular_price!=null&&r.price<r.regular_price)sub.push('<span>na akciji '+money(r.price)+' din.</span>');
+  var act='';
+  if(!p)act='<button type="button" class="btn" data-sact="add" data-wc="'+r.wc_id+'">Dodaj u program</button>';
+  else if(SITE.f==='price'&&pd)act='<button type="button" class="btn" data-sact="price" data-id="'+p.id+'">Preuzmi cenu</button>';
+  else if(qd)act='<button type="button" class="btn" data-sact="qty" data-id="'+p.id+'">Preuzmi</button>';
+  else if(pd&&SITE.f!=='qty')act='<button type="button" class="btn" data-sact="price" data-id="'+p.id+'">Preuzmi cenu</button>';
+  else act='<button type="button" class="btn ghost" data-sact="open" data-id="'+p.id+'">Otvori</button>';
+  return '<tr data-id="'+(p?p.id:'')+'"><td class="bn"><div class="sname">'+esc(name)+'</div>'+(sub.length?'<div class="ssub">'+sub.join('')+'</div>':'')+'</td>'+
+    '<td class="r" data-l="Magacin">'+(p?'<span class="'+(qd||sd?'diff':'')+'">'+fmtN(p.magacin)+'</span>':'<span class="soft">—</span>')+'</td>'+
+    '<td class="r" data-l="Sajt">'+(qd||sd?'<span class="diff">'+siteQtyHTML(r)+'</span>':siteQtyHTML(r))+'</td>'+
+    '<td class="r" data-l="Cena u programu">'+(p?(p.price?'<span class="'+(pd?'diff':'')+'">'+money(p.price)+'</span>':'<span class="soft">nema</span>'):'<span class="soft">—</span>')+'</td>'+
+    '<td class="r" data-l="Cena na sajtu">'+(sp!=null&&sp>0?money(sp):'<span class="soft">—</span>')+'</td>'+
+    '<td class="act">'+act+'</td></tr>';
+}
+function renderSite(){
+  var L=siteCompute();siteBadge();renderSiteRun();
+  document.querySelectorAll('#site-f .fchip').forEach(function(b){
+    b.setAttribute('aria-pressed',String(b.dataset.sf===SITE.f));
+    b.querySelector('b').textContent=fmtN(L[b.dataset.sf].length);
+  });
+  $('#site-hint').textContent=SITE.rows.length?SITE_HINT[SITE.f]:'';
+  var list=siteFiltered(),shown=list.slice(0,SITE.limit);
+  var empty=!SITE.rows.length?'Još nema podataka sa sajta.':(SITE.q?'Ništa ne odgovara pretrazi.':(SITE.f==='qty'||SITE.f==='stock'?'Sve se slaže sa sajtom.':'Nema ovakvih proizvoda.'));
+  $('#site-rows').innerHTML=shown.length?shown.map(siteRowHTML).join(''):'<tr><td colspan="6" class="hempty">'+empty+'</td></tr>';
+  var more=list.length-shown.length;
+  $('#site-more').hidden=more<=0;$('#site-more-text').textContent='Prikazano '+fmtN(shown.length)+' od '+fmtN(list.length);
+  var bulk=$('#site-bulk'),n=0;
+  if(SITE.f==='qty'){n=list.length;bulk.textContent='Preuzmi sve količine sa sajta ('+fmtN(n)+')';}
+  else if(SITE.f==='price'){n=list.length;bulk.textContent='Preuzmi sve cene sa sajta ('+fmtN(n)+')';}
+  bulk.hidden=!n;
+}
+function siteTakeQty(xs){
+  xs=xs.filter(function(x){return x.r.managed&&Math.max(0,x.r.qty|0)!==x.p.magacin;});if(!xs.length)return;
+  snapshot('site-qty');var first=xs[0].p.magacin;
+  xs.forEach(function(x){
+    var p=x.p,from=p.magacin,to=Math.max(0,x.r.qty|0);p.magacin=to;
+    state.history.push({t:Date.now(),pid:p.id,name:p.name,cat:p.cat,kind:'set',loc:'magacin',from:from,to:to,note:'Preuzeto sa sajta'});
+  });
+  save();renderSite();renderMeta();
+  toast(xs.length===1?xs[0].p.name+' · Magacin '+first+' → '+xs[0].p.magacin:'Magacin preuzet sa sajta za '+fmtN(xs.length)+' '+plural(xs.length,'proizvod','proizvoda','proizvoda')+'.',true);
+}
+function siteTakePrice(xs){
+  xs=xs.filter(function(x){var sp=sitePrice(x.r);return sp!=null&&sp>0&&Math.abs(sp-(x.p.price||0))>=0.01;});if(!xs.length)return;
+  snapshot('site-price',{prices:xs.map(function(x){return x.p.id;})});
+  xs.forEach(function(x){x.p.price=sitePrice(x.r);nsProductPrice(x.p);});
+  save();renderSite();
+  toast(xs.length===1?xs[0].p.name+' · nova cena '+money(xs[0].p.price)+' din.':'Cene preuzete sa sajta za '+fmtN(xs.length)+' '+plural(xs.length,'proizvod','proizvoda','proizvoda')+'.',true);
+}
+function siteAdd(r){
+  var hay=siteKey(r.cat+' '+r.name),cat=null;
+  state.cats.forEach(function(c){if(!cat&&hay.indexOf(siteKey(c))>=0)cat=c;});
+  openAdd(r.name);
+  if(cat)fillCatSelect(cat);
+  $('#f-sku').value=r.sku||'';
+  var sp=sitePrice(r);if(sp)$('#f-price').value=money(sp);
+  if(r.managed)$('#f-q-magacin').value=Math.max(0,r.qty|0);
+}
+$('#site-f').addEventListener('click',function(e){var b=e.target.closest('.fchip');if(!b)return;SITE.f=b.dataset.sf;SITE.limit=PAGE;renderSite();b.focus();});
+$('#site-q').addEventListener('input',function(){SITE.q=this.value;SITE.limit=PAGE;renderSite();});
+$('#site-q').addEventListener('keydown',function(e){if(e.key==='Escape'&&this.value){e.preventDefault();this.value='';SITE.q='';renderSite();}});
+$('#site-more-btn').addEventListener('click',function(){SITE.limit+=PAGE;renderSite();});
+$('#site-refresh').addEventListener('click',siteFetch);
+$('#site-bulk').addEventListener('click',function(){var list=siteFiltered();if(SITE.f==='qty')siteTakeQty(list);else if(SITE.f==='price')siteTakePrice(list);});
+$('#site-rows').addEventListener('click',function(e){
+  var b=e.target.closest('[data-sact]');if(!b)return;
+  var a=b.dataset.sact;
+  if(a==='add'){var wc=+b.dataset.wc,r=SITE.rows.filter(function(x){return x.wc_id===wc;})[0];if(r)siteAdd(r);return;}
+  var p=byId(b.dataset.id);if(!p)return;
+  if(a==='open'){openEdit(p.id);return;}
+  var x={p:p,r:SITE.match[p.id]};if(!x.r)return;
+  if(a==='qty')siteTakeQty([x]);else if(a==='price')siteTakePrice([x]);
+});
+
 /* --- prijava --- */
 function showLogin(msg){
   $('#login').hidden=false;
@@ -1650,7 +1899,7 @@ $('#lform').addEventListener('submit',function(e){
 });
 function loadProfile(user){
   return NS.client.from('profiles').select('role,name').eq('user_id',user.id).maybeSingle().then(function(r){
-    if(r.error||!r.data)return null;
+    if(r.error||!r.data||(r.data.role!=='admin'&&r.data.role!=='ns'))return null;
     var who={uid:user.id,email:user.email,role:r.data.role,name:r.data.name||user.email};
     try{localStorage.setItem('stasa-who',JSON.stringify(who));}catch(e){}
     return who;
@@ -1700,6 +1949,7 @@ function startAs(who){
     $('#view-ns').hidden=false;
     localBoot();
     nsMirror();
+    siteInit();
   }
   nsSubscribe();nsFlush();
   if(NS.pending.length===0)nsRefresh();

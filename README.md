@@ -15,6 +15,11 @@ Program traži prijavu (e-mail + lozinka). Prva prijava traži internet, posle p
 
 Magacin, Shop NBGD i Belo stanje firme su samo na Stašinom računaru. Baza i dodavanje naloga: `supabase/README.md`.
 
+## Sajt stasa.rs (uvoz jednom dnevno)
+Skripta na serveru sajta svako jutro pošalje spisak proizvoda sa sajta (stanje i cene). Kod Staše, kartica **Sajt**
+pokazuje gde se Magacin i cene ne slažu sa sajtom. Jednim klikom se preuzme količina ili cena sa sajta (može da se poništi).
+Postavljanje na cPanel: `sajt/README.md`.
+
 ## Instalacija na Windows
 Preuzmi `Stasa-Magacin-Setup-x.y.z.exe` (GitHub → Actions → „Instalacije (Windows i Linux)" → poslednje pokretanje → Artifacts)
 i pokreni ga. Program se instalira bez administratorske lozinke, i dobija ikonicu na desktopu i u Start meniju.
@@ -44,6 +49,7 @@ SteamOS ažuriranja ne brišu.
 
 ## Sadržaj
 - `app/` – sam ekran (HTML), spisak proizvoda (`products.json`, export sa sajta 20.11.2026; količine su izmišljene) i lokalni fontovi
+- `sajt/` – skripta za dnevni uvoz sa sajta (ide na cPanel, ne u program)
 - `electron/` – Windows omotač: čuvanje u fajl, rezervne kopije
 - `build/icon.png` – ikonica
 - `.github/workflows/build.yml` – pravi `.exe` (Windows) i `.AppImage` (Linux/SteamOS) na svaki push
