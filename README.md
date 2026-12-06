@@ -15,10 +15,18 @@ Program traži prijavu (e-mail + lozinka). Prva prijava traži internet, posle p
 
 Magacin, Shop NBGD i Belo stanje firme su samo na Stašinom računaru. Baza i dodavanje naloga: `supabase/README.md`.
 
-## Sajt stasa.rs (uvoz jednom dnevno)
-Skripta na serveru sajta svako jutro pošalje spisak proizvoda sa sajta (stanje i cene). Kod Staše, kartica **Sajt**
-pokazuje gde se Magacin i cene ne slažu sa sajtom. Jednim klikom se preuzme količina ili cena sa sajta (može da se poništi).
-Postavljanje na cPanel: `sajt/README.md`.
+## Sajt stasa.rs (program je glavni izvor količina)
+Kolona **Magacin** = stanje na sajtu, a menja se u programu. Kartica **Sajt** (samo kod Staše, samo u programu za računar):
+1. Jednom: **Poveži sa sajtom**. Na sajtu: WooCommerce → Podešavanja → Napredno → REST API → Dodaj ključ
+   (korisnik Staša, dozvole Čitanje/Pisanje), pa u program upiši consumer key (`ck_…`) i secret (`cs_…`).
+   Ključ se čuva šifrovan samo na tom računaru.
+2. Kad završiš izmene: **Ažuriraj sajt**. Program odmah povuče trenutno stanje sa sajta i pokaže pregled:
+   - *Nova količina na sajtu*: sajt dobija broj iz Magacina (označeno).
+   - *Na sajtu se promenilo od poslednjeg slanja*: npr. prodato preko sajta. „Uračunaj u Magacin“ skida to iz Magacina;
+     nije označeno, da se prodaja ne prepiše slučajno.
+   - *Sajt ne prati količinu*: ovde sajt zna samo „ima/nema“. Označeni počinju da prate tačnu količinu.
+3. **Pošalji na sajt**. Pre slanja program još jednom pita sajt za stanje; ako se nešto promenilo posle pregleda
+   (stigla porudžbina), taj proizvod se ne dira i piše u rezultatu. Šalju se samo količine, cene ne.
 
 ## Instalacija na Windows
 Preuzmi `Stasa-Magacin-Setup-x.y.z.exe` (GitHub → Actions → „Instalacije (Windows i Linux)" → poslednje pokretanje → Artifacts)
@@ -49,8 +57,7 @@ SteamOS ažuriranja ne brišu.
 
 ## Sadržaj
 - `app/` – sam ekran (HTML), spisak proizvoda (`products.json`, export sa sajta 20.11.2026; količine su izmišljene) i lokalni fontovi
-- `sajt/` – skripta za dnevni uvoz sa sajta (ide na cPanel, ne u program)
-- `electron/` – Windows omotač: čuvanje u fajl, rezervne kopije
+- `electron/` – Windows omotač: čuvanje u fajl, rezervne kopije; `electron/site.js` je veza sa sajtom (WooCommerce REST API)
 - `build/icon.png` – ikonica
 - `.github/workflows/build.yml` – pravi `.exe` (Windows) i `.AppImage` (Linux/SteamOS) na svaki push
 

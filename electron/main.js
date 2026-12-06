@@ -12,6 +12,7 @@
 const { app, BrowserWindow, ipcMain, shell, dialog, Menu } = require('electron');
 const fs = require('fs');
 const path = require('path');
+const site = require('./site');
 
 const KEEP_BACKUPS = 30;
 const SAVE_DELAY_MS = 300;
@@ -269,6 +270,7 @@ app.on('second-instance', () => {
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   initPaths();
+  site.register(dataDir);
   dailyBackup();
   createWindow();
 });

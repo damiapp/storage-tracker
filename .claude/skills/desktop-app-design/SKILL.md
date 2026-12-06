@@ -99,8 +99,9 @@ Disable under `prefers-reduced-motion`. No animated backgrounds, no skeleton shi
 
 - Feels native: no browser menu, no text selection on chrome/buttons, no page reload shortcut,
   window size and maximised state remembered, single instance.
-- The app works offline. The only network use is the Supabase database (`app/config.js`): Shop Novi Sad
-  (changes queue locally and sync later) and the daily site snapshot for the Sajt view (cached locally). Never add CDNs, fonts or analytics.
+- The app works offline. Network use: the Supabase database for Shop Novi Sad (`app/config.js`; changes queue
+  locally and sync later) and, only on an explicit click, the stasa.rs WooCommerce REST API from the main
+  process (`electron/site.js`). Anything that changes the website goes through a preview the person confirms. Never add CDNs, fonts or analytics.
 - Always show connection state honestly (the pill in the header: saved / sending / offline + count).
 - Show where data lives and offer "Sačuvaj kopiju" / "Vrati iz kopije" / "Otvori folder" in a
   quiet place (footer or a settings view), never in the main toolbar.

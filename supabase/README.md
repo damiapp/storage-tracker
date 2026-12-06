@@ -10,8 +10,6 @@ Projekat: `stasa-magacin` (ref `qrbuszrmrwrxmuvipuiv`, region eu-central-1).
 Sve izmene idu kroz funkcije `ns_adjust`, `ns_set`, `ns_save_item` i `ns_delete_item`. One proveravaju ulogu i pišu istoriju. Direktan upis u tabele nije dozvoljen.
 Svaka promena ima svoj `op_id`, pa ista promena ne može da se upiše dvaput kad program ponovo šalje posle prekida veze.
 
-- `site_products`, `site_runs`: proizvodi sa sajta stasa.rs, stižu jednom dnevno (`sajt/README.md`). Čita ih samo admin.
-
 Magacin, Shop NBGD i Belo stanje firme nisu u bazi, nego samo na Stašinom računaru.
 
 ## Nalozi
@@ -19,7 +17,6 @@ Magacin, Shop NBGD i Belo stanje firme nisu u bazi, nego samo na Stašinom raču
 |---|---|---|
 | Staša | `stasa@magacin.local` | admin |
 | Danijela | `danijela@magacin.local` | ns |
-| skripta na sajtu | `sajt@magacin.local` | site (samo šalje spisak sa sajta, vidi `sajt/README.md`) |
 
 To nisu prave e-mail adrese, služe samo za prijavu. Lozinku svako menja u programu (gore desno: **Promeni lozinku**).
 Ako neko zaboravi lozinku: Supabase → Authentication → Users → korisnik → postavi novu lozinku.

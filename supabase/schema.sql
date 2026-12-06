@@ -176,24 +176,3 @@ grant execute on function public.ns_delete_item(uuid,uuid) to authenticated;
 
 alter publication supabase_realtime add table public.ns_items, public.ns_log;
 
--- ===== Uvoz sa sajta stasa.rs (migracija site_sync) =====
--- Uloga 'site' = nalog sajt@magacin.local, koji koristi sajt/stasa-sync.php. Sme samo da pozove site_push.
-alter table public.profiles drop constraint if exists profiles_role_check;
-alter table public.profiles add constraint profiles_role_check check (role in ('admin','ns','site'));
-
-create table public.site_products (
-  wc_id integer primary key, parent_id integer, name text not null, sku text not null default '',
-  cat text not null default '', status text not null default '', managed boolean not null default false,
-  qty integer, stock_status text not null default '', price numeric(12,2), regular_price numeric(12,2),
-  seen_at timestamptz not null default now()
-);
-create table public.site_runs (
-  id bigint generated always as identity primary key, at timestamptz not null default now(),
-  products integer not null, managed integer not null, source text not null default ''
-);
-alter table public.site_products enable row level security;
-alter table public.site_runs enable row level security;
-create policy "admin reads site products" on public.site_products for select to authenticated using ((select public.my_role()) = 'admin');
-create policy "admin reads site runs" on public.site_runs for select to authenticated using ((select public.my_role()) = 'admin');
--- site_push(p_rows jsonb, p_source text): zamenjuje ceo spisak u jednoj transakciji i upisuje red u site_runs.
--- Pun tekst funkcije: migracija site_sync u Supabase projektu.
