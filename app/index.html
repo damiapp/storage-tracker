@@ -570,10 +570,6 @@ dialog::backdrop{background:var(--scrim)}
       <button type="button" class="btn ghost" id="desk-folder">Otvori folder</button>
     </div>
   </footer>
-  <footer class="demo-note" id="web-note">
-    <p><strong>Ovo je demo.</strong> Nazivi, šifre i brendovi su preuzeti sa sajta stasa.rs (export od 20.11.2026). <strong>Količine su izmišljene</strong> i služe samo za probu<span id="web-only">, a izmene ostaju samo u ovom pregledaču. Prava verzija radi kao program na Windows računaru</span>.</p>
-    <button type="button" class="btn ghost" id="reset-demo">Vrati početne podatke</button>
-  </footer>
 </div>
 
 <dialog id="pdlg" aria-labelledby="pdlg-title">
@@ -1400,19 +1396,6 @@ dlg.addEventListener('close',function(){resetDel();if(ui.view==='history')render
 dlg.addEventListener('click',function(e){if(e.target===dlg)closeDlg();});
 $('#add-btn').addEventListener('click',function(){openAdd('');});
 
-/* ---------- reset demo ---------- */
-var resetArmed=false,resetTimer=null;
-$('#reset-demo').addEventListener('click',function(){
-  var b=this;
-  if(!resetArmed){resetArmed=true;b.textContent='Sigurno? Klikni ponovo';resetTimer=setTimeout(function(){resetArmed=false;b.textContent='Vrati početne podatke';},4000);return;}
-  clearTimeout(resetTimer);resetArmed=false;b.textContent='Vrati početne podatke';
-  loadSeed().then(function(){
-    snapshot('reset');state=seed();save();ui.cat='Sve';ui.filter=null;setQuery('');
-    if(ui.view==='history')renderHistory();
-    toast('Vraćeni su početni demo podaci.',true);
-  }).catch(function(){toast('Početni podaci nisu mogli da se učitaju. Osveži stranicu i probaj ponovo.',false);});
-});
-
 /* ---------- keyboard ---------- */
 document.addEventListener('keydown',function(e){
   if(dlg.open||$('#bdlg').open||$('#nsdlg').open||$('#pwdlg').open||!$('#login').hidden)return;
@@ -1430,7 +1413,7 @@ function deskInfo(){
   try{var i=DESK.info();$('#desk-keep').textContent=i.keep;$('#desk-path').textContent='Fajl: '+i.dataFile;}catch(e){}
 }
 if(DESK){
-  $('#desk-note').hidden=false;$('#web-only').hidden=true;
+  $('#desk-note').hidden=false;
   deskInfo();
   DESK.onSaveError(function(m){toast('Promena NIJE sačuvana na disk: '+m,false);});
   $('#desk-folder').addEventListener('click',function(){DESK.openFolder();});
@@ -2016,6 +1999,8 @@ function renderPush(){
       shown.map(function(x){var so=stockOff(x.p,x.r);return '<tr class="'+(PUSH.sel[x.r.wc_id]?'':'off')+'">'+ck(x)+nameCell(x)+'<td class="r" data-l="Sajt sada">'+(so?'<span class="diff">'+siteQtyHTML(x.r)+'</span>':siteQtyHTML(x.r))+'</td><td class="r newq" data-l="Biće">'+fmtN(x.p.magacin)+' kom.'+(x.p.magacin===0?' <span class="soft">(nema na stanju)</span>':'')+'</td></tr>';}).join('')+
       '</tbody></table></div>'+(PUSH.c.length>shown.length?'<div class="more"><span>Prikazano '+fmtN(shown.length)+' od '+fmtN(PUSH.c.length)+'</span><button type="button" class="btn" data-pact="cmore">Prikaži još</button></div>':'')+'</div>';
   }
+  var off=state.products.filter(function(p){return !SITE.match[p.id];}),offQ=off.filter(function(p){return p.magacin>0;}).length;
+  if(off.length)h+='<p class="hint">'+fmtN(off.length)+' '+plural(off.length,'proizvod','proizvoda','proizvoda')+' iz programa nema na sajtu'+(offQ?' (od toga '+fmtN(offQ)+' ima robe u Magacinu)':'')+'. Za njih se ništa ne šalje: proizvod prvo treba napraviti na sajtu, sa istim nazivom ili šifrom, pa se poveže sam. Spisak: Sajt → „Nije na sajtu“.</p>';
   $('#push-body').innerHTML=h;
   pushCount();
 }
@@ -2270,7 +2255,7 @@ function startAs(who){
   if(who.role==='ns'){
     // Danijela: samo Shop Novi Sad
     document.body.classList.add('ns-only');
-    $('.seg').hidden=true;$('#add-btn').hidden=true;$('#desk-note').hidden=true;$('#web-note').hidden=true;
+    $('.seg').hidden=true;$('#add-btn').hidden=true;$('#desk-note').hidden=true;
     document.querySelector('.brand p').textContent='Shop Novi Sad';
     setView('ns');
   }else{
