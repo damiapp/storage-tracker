@@ -19,12 +19,15 @@ Magacin, Shop NBGD i Belo stanje firme su samo na Stašinom računaru. Baza i do
 Kolona **Magacin** = stanje na sajtu, a menja se u programu. Kartica **Sajt** (samo kod Staše, samo u programu za računar):
 1. Veza sa sajtom je automatska: ključ za WooCommerce REST API se jednom upiše u bazu (`supabase/README.md`, odeljak
    „Ključ za sajt“), a program ga preuzme kad se Staša prijavi. Staša ništa ne upisuje.
-2. Kad završiš izmene: **Ažuriraj sajt**. Program odmah povuče trenutno stanje sa sajta i pokaže pregled:
+2. **Preuzmi sa sajta** (sajt → program): program povuče stanje sa sajta i pokaže proizvode gde se Magacin razlikuje.
+   Ti označiš koje Magacin preuzima sa sajta (ili „Označi sve“), pa „Preuzmi u Magacin“. Može da se poništi.
+   Isto za jedan proizvod: dugme „Preuzmi sa sajta“ u redu, filter „Druga količina“.
+3. Kad završiš izmene: **Ažuriraj sajt** (program → sajt). Program odmah povuče trenutno stanje sa sajta i pokaže pregled:
    - *Nova količina na sajtu*: sajt dobija broj iz Magacina (označeno).
    - *Na sajtu se promenilo od poslednjeg slanja*: npr. prodato preko sajta. „Uračunaj u Magacin“ skida to iz Magacina;
      nije označeno, da se prodaja ne prepiše slučajno.
    - *Sajt ne prati količinu*: ovde sajt zna samo „ima/nema“. Označeni počinju da prate tačnu količinu.
-3. **Pošalji na sajt**. Pre slanja program još jednom pita sajt za stanje; ako se nešto promenilo posle pregleda
+4. **Pošalji na sajt**. Pre slanja program još jednom pita sajt za stanje; ako se nešto promenilo posle pregleda
    (stigla porudžbina), taj proizvod se ne dira i piše u rezultatu. Šalju se samo količine, cene ne.
 
 ## Instalacija na Windows

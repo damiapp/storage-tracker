@@ -511,8 +511,9 @@ dialog::backdrop{background:var(--scrim)}
         <p class="site-run" id="site-run"></p>
       </div>
       <div class="bactions" id="site-actions">
-        <button type="button" class="btn" id="site-refresh">Povuci sa sajta</button>
-        <button type="button" class="btn primary" id="site-push">Ažuriraj sajt</button>
+        <button type="button" class="btn ghost" id="site-refresh" title="Samo osveži poređenje, ništa ne menja">Osveži</button>
+        <button type="button" class="btn" id="site-pull-page" title="Izaberi proizvode kod kojih Magacin dobija stanje sa sajta">Preuzmi sa sajta</button>
+        <button type="button" class="btn primary" id="site-push" title="Pošalji količine iz programa na sajt, posle pregleda">Ažuriraj sajt</button>
       </div>
     </div>
     <div class="empty site-connect" id="site-connect" hidden>
@@ -1027,7 +1028,7 @@ function renderAll(){
   if(ui.view==='history')renderHistory();
   if(ui.view==='belo')renderBelo();
   if(ui.view==='site')renderSite();
-  if(ui.view==='push'&&!PUSH.sending&&!PUSH.result){pushBuild();renderPush();}
+  if(ui.view==='push'&&!PUSH.sending&&!PUSH.result){if(PUSH.mode==='pull'){pullBuild();renderPull();}else{pushBuild();renderPush();}}
 }
 function flash(id){
   var row=rowsEl.querySelector('.row[data-id="'+id+'"]');if(!row)return;
@@ -1755,7 +1756,7 @@ function nsProductPrice(p){
    p.wc = ID na sajtu (veza), p.wcPushed = količina koju je program poslednji put video/poslao na sajt:
    ako je na sajtu sada drugačije, nešto se desilo na sajtu (npr. prodaja) i to se ne prepisuje bez pitanja. */
 var SITE={rows:[],at:null,err:null,loading:false,connected:false,url:'',progress:'',f:'qty',q:'',limit:PAGE,match:{},claimed:{},lists:null};
-var PUSH={a:[],b:[],c:[],sel:{},climit:PAGE,result:null,sending:false,error:null};
+var PUSH={mode:'push',a:[],b:[],c:[],p:[],sel:{},climit:PAGE,result:null,sending:false,error:null};
 var SITE_KEY='stasa-site-cache';
 function siteKey(s){return norm(s).replace(/[^a-z0-9]+/g,' ').trim();}
 function sitePrice(r){return r.regular_price!=null&&r.regular_price>0?r.regular_price:r.price;}
@@ -1867,10 +1868,10 @@ function renderSiteRun(){
   if(SITE.err&&!SITE.loading){txt+=' · '+SITE.err;bad=true;}
   el.innerHTML=esc(txt)+' <button type="button" class="linkbtn" id="site-conn-edit">Promeni vezu</button>';
   el.classList.toggle('stale',bad);
-  $('#site-refresh').disabled=SITE.loading;$('#site-push').disabled=SITE.loading;
+  $('#site-refresh').disabled=SITE.loading;$('#site-push').disabled=SITE.loading;$('#site-pull-page').disabled=SITE.loading;
 }
 var SITE_HINT={
-  qty:'Sajt za ove proizvode prati tačnu količinu i ona nije ista kao Magacin u programu. „Ažuriraj sajt“ šalje na sajt količine iz programa, posle pregleda.',
+  qty:'Sajt za ove proizvode prati tačnu količinu i ona nije ista kao Magacin. Ti biraš smer: „Preuzmi sa sajta“ (Magacin dobija broj sa sajta) ili „Ažuriraj sajt“ (sajt dobija broj iz programa). Oba prvo pokažu pregled.',
   stock:'Za ove proizvode sajt ne prati količinu, nego samo piše ima ili nema, i to se ne slaže sa Magacinom. U pregledu za „Ažuriraj sajt“ možeš da uključiš praćenje količine.',
   price:'Cena na sajtu (redovna, bez akcije) nije ista kao prodajna cena u programu. „Preuzmi cenu“ upisuje cenu sa sajta u program i u Shop NS. Cene se na sajt ne šalju.',
   nosite:'Ovi proizvodi su u programu, a na sajtu ih nema (obrisani ili drugačijeg naziva). Ako je samo drugi naziv, ispravi naziv ili šifru da bude ista kao na sajtu.',
@@ -1907,6 +1908,7 @@ function siteRowHTML(x){
   var act;
   if(!p)act='<button type="button" class="btn" data-sact="add" data-wc="'+r.wc_id+'">Dodaj u program</button>';
   else if(pd&&SITE.f==='price')act='<button type="button" class="btn" data-sact="price" data-id="'+p.id+'">Preuzmi cenu</button>';
+  else if(qd)act='<button type="button" class="btn" data-sact="take" data-id="'+p.id+'" title="Magacin dobija broj sa sajta">Preuzmi sa sajta</button>';
   else act='<button type="button" class="btn ghost" data-sact="open" data-id="'+p.id+'">Otvori</button>';
   return '<tr data-id="'+(p?p.id:'')+'"><td class="bn"><div class="sname">'+esc(p?p.name:r.name)+'</div>'+sub+'</td>'+
     '<td class="r" data-l="Magacin">'+(p?'<span class="'+(qd||sd?'diff':'')+'">'+fmtN(p.magacin)+'</span>':'<span class="soft">—</span>')+'</td>'+
@@ -1949,10 +1951,11 @@ function siteAdd(r){
 }
 
 /* ---------- pregled i slanje na sajt ---------- */
-function pushStart(){
+function pushStart(mode){
+  PUSH.mode=mode==='pull'?'pull':'push';
   PUSH.result=null;PUSH.error=null;PUSH.sending=false;PUSH.climit=PAGE;PUSH.sel={};
   setView('push');
-  $('#push-title').textContent='Pregled promena za sajt';
+  $('#push-title').textContent=PUSH.mode==='pull'?'Preuzmi stanje sa sajta':'Pregled promena za sajt';
   $('#push-sub').textContent='Povlačim trenutno stanje sa sajta, da pregled bude tačan…';
   $('#push-bar').hidden=true;
   $('#push-body').innerHTML='<p class="progress" id="push-progress">Povezujem se sa sajtom…</p>';
@@ -1963,7 +1966,7 @@ function pushStart(){
       $('#push-body').innerHTML='<div class="presult bad"><h3>Stanje sa sajta nije povučeno</h3><p>'+esc(SITE.err||'')+'</p><div><button type="button" class="btn primary" data-pact="again">Pokušaj ponovo</button></div></div>';
       return;
     }
-    pushBuild();renderPush();
+    if(PUSH.mode==='pull'){pullBuild();renderPull();}else{pushBuild();renderPush();}
   });
 }
 function pushBuild(){
@@ -1984,7 +1987,8 @@ function pushBuild(){
   Object.keys(PUSH.sel).forEach(function(k){if(PUSH.sel[k]&&(b.concat(c)).some(function(x){return String(x.r.wc_id)===k;}))sel[k]=true;});
   PUSH.a=a;PUSH.b=b;PUSH.c=c;PUSH.sel=sel;
 }
-function pushSelected(){return PUSH.a.concat(PUSH.b,PUSH.c).filter(function(x){return PUSH.sel[x.r.wc_id];});}
+function pushList(){return PUSH.mode==='pull'?PUSH.p:PUSH.a.concat(PUSH.b,PUSH.c);}
+function pushSelected(){return pushList().filter(function(x){return PUSH.sel[x.r.wc_id];});}
 function ck(x){return '<td class="ck"><input type="checkbox" data-wc="'+x.r.wc_id+'"'+(PUSH.sel[x.r.wc_id]?' checked':'')+' aria-label="Pošalji: '+esc(x.p.name)+'"></td>';}
 function nameCell(x){return '<td class="bn"><div class="sname">'+esc(x.p.name)+'</div>'+siteSubHTML(x.p,x.r)+'</td>';}
 function deltaHTML(from,to){var d=to-from;return '<span class="delta '+(d>0?'up':'down')+'">'+(d>0?'+':'−')+Math.abs(d)+'</span>';}
@@ -2019,11 +2023,58 @@ function renderPush(){
   pushCount();
 }
 function pushCount(){
-  var n=pushSelected().length;
-  $('#push-bar').hidden=!(PUSH.a.length||PUSH.b.length||PUSH.c.length);
-  $('#push-count').textContent=n?'Označeno '+fmtN(n)+' '+plural(n,'promena','promene','promena'):'Ništa nije označeno';
+  var n=pushSelected().length,pull=PUSH.mode==='pull',lbl=pull?'Preuzmi u Magacin':'Pošalji na sajt';
+  $('#push-bar').hidden=!pushList().length;
+  $('#push-count').textContent=n?'Označeno '+fmtN(n)+' '+(pull?plural(n,'proizvod','proizvoda','proizvoda'):plural(n,'promena','promene','promena')):'Ništa nije označeno';
   $('#push-send').disabled=!n;
-  $('#push-send').textContent=n?'Pošalji na sajt ('+fmtN(n)+')':'Pošalji na sajt';
+  $('#push-send').textContent=n?lbl+' ('+fmtN(n)+')':lbl;
+}
+/* ---------- preuzimanje sa sajta: Staša bira za koje proizvode Magacin dobija stanje sa sajta ---------- */
+function pullBuild(){
+  siteLink();
+  var list=[];
+  state.products.forEach(function(p){var r=SITE.match[p.id];if(r&&r.managed&&Math.max(0,r.qty)!==p.magacin)list.push({p:p,r:r});});
+  list.sort(function(x,y){return x.p.name.localeCompare(y.p.name,'sr');});
+  PUSH.p=list;
+}
+function renderPull(){
+  $('#push-title').textContent='Preuzmi stanje sa sajta';
+  $('#push-sub').textContent='Stanje sa sajta je povučeno u '+fmtHM(SITE.at)+'. Označi proizvode kod kojih Magacin treba da dobije broj sa sajta. Ništa se ne menja dok ne klikneš „Preuzmi u Magacin“.';
+  var unmanaged=SITE.lists?SITE.lists.all.filter(function(x){return !x.r.managed;}).length:0,h='';
+  if(!PUSH.p.length)h+='<div class="presult good"><h3>Magacin je već isti kao sajt</h3><p>Nema razlike u količini za proizvode kod kojih sajt prati stanje.</p></div>';
+  else{
+    var all=PUSH.p.every(function(x){return PUSH.sel[x.r.wc_id];});
+    h+='<div class="pgroup"><h3>Drugačija količina na sajtu <span class="sku">'+fmtN(PUSH.p.length)+'</span></h3>'+
+      '<p>Označeni dobijaju u Magacinu broj sa sajta. Neoznačeni ostaju kako jesu. Posle se može poništiti.</p>'+
+      '<p><button type="button" class="btn" data-pact="pall">Označi sve ('+fmtN(PUSH.p.length)+')</button> <button type="button" class="btn ghost" data-pact="pnone">Odznači sve</button></p>'+
+      '<div class="bwrap"><table class="btable ptable"><thead><tr><th class="ck"><input type="checkbox" data-all="p" aria-label="Označi sve"'+(all?' checked':'')+'></th><th>Proizvod</th><th class="r">Magacin sada</th><th class="r">Biće (sajt)</th><th class="r">Razlika</th></tr></thead><tbody>'+
+      PUSH.p.map(function(x){var to=Math.max(0,x.r.qty);return '<tr class="'+(PUSH.sel[x.r.wc_id]?'':'off')+'">'+ck(x)+nameCell(x)+'<td class="r" data-l="Magacin sada">'+fmtN(x.p.magacin)+'</td><td class="r newq" data-l="Biće">'+fmtN(to)+'</td><td class="r">'+deltaHTML(x.p.magacin,to)+'</td></tr>';}).join('')+
+      '</tbody></table></div></div>';
+  }
+  if(unmanaged)h+='<p class="hint">Za '+fmtN(unmanaged)+' '+plural(unmanaged,'proizvod','proizvoda','proizvoda')+' sajt ne prati tačnu količinu (samo „ima/nema“), pa za njih nema broja koji bi se preuzeo.</p>';
+  $('#push-body').innerHTML=h;
+  pushCount();
+}
+function takeFromSite(xs){
+  xs=xs.filter(function(x){return x.r.managed&&Math.max(0,x.r.qty)!==x.p.magacin;});if(!xs.length)return [];
+  snapshot('site-pull');
+  var done=xs.map(function(x){
+    var p=x.p,from=p.magacin,to=Math.max(0,x.r.qty);
+    p.magacin=to;p.wcPushed=x.r.qty;
+    state.history.push({t:Date.now(),pid:p.id,name:p.name,cat:p.cat,kind:'set',loc:'magacin',from:from,to:to,note:'Preuzeto sa sajta'});
+    return {name:p.name,from:from,to:to};
+  });
+  save();renderMeta();siteBadge();
+  toast(done.length===1?done[0].name+' · Magacin '+done[0].from+' → '+done[0].to:'Magacin preuzet sa sajta za '+fmtN(done.length)+' '+plural(done.length,'proizvod','proizvoda','proizvoda')+'.',true);
+  return done;
+}
+function pullApply(){
+  var done=takeFromSite(pushSelected());if(!done.length)return;
+  $('#push-bar').hidden=true;$('#push-sub').textContent='';
+  $('#push-body').innerHTML='<div class="presult good"><h3>Magacin preuzet sa sajta: '+fmtN(done.length)+' '+plural(done.length,'proizvod','proizvoda','proizvoda')+'</h3><ul>'+
+    done.slice(0,30).map(function(d){return '<li>'+esc(d.name)+': '+fmtN(d.from)+' → <b>'+fmtN(d.to)+'</b></li>';}).join('')+(done.length>30?'<li>… i još '+fmtN(done.length-30)+'</li>':'')+'</ul></div>'+
+    '<p><button type="button" class="btn" data-pact="undo">Poništi</button> <button type="button" class="btn primary" data-pact="done">Gotovo</button></p>';
+  PUSH.result={pulled:true};
 }
 function pushCountSold(p){
   var r=SITE.match[p.id];if(!r||p.wcPushed==null)return;
@@ -2083,12 +2134,16 @@ function renderPushResult(){
 $('#push-body').addEventListener('change',function(e){
   var t=e.target;if(t.type!=='checkbox')return;
   if(t.dataset.all==='a'){PUSH.a.forEach(function(x){PUSH.sel[x.r.wc_id]=t.checked;});renderPush();return;}
+  if(t.dataset.all==='p'){PUSH.p.forEach(function(x){PUSH.sel[x.r.wc_id]=t.checked;});renderPull();return;}
   if(t.dataset.wc){PUSH.sel[t.dataset.wc]=t.checked;var tr=t.closest('tr');if(tr)tr.classList.toggle('off',!t.checked);pushCount();}
 });
 $('#push-body').addEventListener('click',function(e){
   var b=e.target.closest('[data-pact]');if(!b)return;
   var a=b.dataset.pact;
-  if(a==='again')pushStart();
+  if(a==='again')pushStart(PUSH.mode);
+  else if(a==='pall'){PUSH.p.forEach(function(x){PUSH.sel[x.r.wc_id]=true;});renderPull();}
+  else if(a==='pnone'){PUSH.sel={};renderPull();}
+  else if(a==='undo'){PUSH.result=null;doUndo();}
   else if(a==='done'){setView('site');}
   else if(a==='count'){var p=byId(b.dataset.id);if(p)pushCountSold(p);}
   else if(a==='call'){PUSH.c.forEach(function(x){PUSH.sel[x.r.wc_id]=true;});renderPush();}
@@ -2096,9 +2151,10 @@ $('#push-body').addEventListener('click',function(e){
   else if(a==='cnone'){PUSH.c.forEach(function(x){delete PUSH.sel[x.r.wc_id];});renderPush();}
   else if(a==='cmore'){PUSH.climit+=PAGE;renderPush();}
 });
-$('#push-send').addEventListener('click',pushSend);
+$('#push-send').addEventListener('click',function(){if(PUSH.mode==='pull')pullApply();else pushSend();});
 $('#push-back').addEventListener('click',function(){if(!PUSH.sending)setView('site');});
-$('#site-push').addEventListener('click',pushStart);
+$('#site-push').addEventListener('click',function(){pushStart('push');});
+$('#site-pull-page').addEventListener('click',function(){pushStart('pull');});
 $('#site-refresh').addEventListener('click',sitePull);
 
 /* ---------- povezivanje ---------- */
@@ -2144,6 +2200,7 @@ $('#site-rows').addEventListener('click',function(e){
   var p=byId(b.dataset.id);if(!p)return;
   if(a==='open'){openEdit(p.id);return;}
   if(a==='price'){var r2=SITE.match[p.id];if(r2)siteTakePrice([{p:p,r:r2}]);}
+  if(a==='take'){var r3=SITE.match[p.id];if(r3){takeFromSite([{p:p,r:r3}]);renderSite();}}
 });
 
 /* --- prijava --- */
