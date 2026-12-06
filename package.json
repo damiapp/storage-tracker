@@ -8,7 +8,8 @@
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win nsis --x64"
+    "dist:win": "electron-builder --win nsis --x64",
+    "dist:linux": "electron-builder --linux AppImage --x64"
   },
   "build": {
     "appId": "rs.stasa.magacin",
@@ -34,6 +35,23 @@
       "shortcutName": "Stasa Magacin",
       "deleteAppDataOnUninstall": false,
       "artifactName": "Stasa-Magacin-Setup-${version}.exe"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "build/icon.png",
+      "category": "Office",
+      "maintainer": "Stasa",
+      "synopsis": "Stanje robe za firmu i shop",
+      "executableName": "stasa-magacin",
+      "artifactName": "Stasa-Magacin-${version}-${arch}.${ext}",
+      "desktop": {
+        "entry": {
+          "Name": "Stasa Magacin",
+          "Comment": "Stanje robe za firmu i shop"
+        }
+      }
     }
   },
   "devDependencies": {
