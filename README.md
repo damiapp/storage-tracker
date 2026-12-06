@@ -57,8 +57,7 @@ SteamOS ažuriranja ne brišu.
 
 ## Sadržaj
 - `app/` – sam ekran (HTML), spisak proizvoda (`products.json`, export sa sajta 20.11.2026; količine su izmišljene) i lokalni fontovi
-- `electron/` – Windows omotač: čuvanje u fajl, rezervne kopije; `electron/site.js` je veza sa sajtom (WooCommerce REST API)
-- `build/icon.png` – ikonica
+- `electron/` – Windows omotač: čuvanje u fajl, rezervne kopije, ikonica; `electron/site.js` je veza sa sajtom (WooCommerce REST API)
 - `.github/workflows/build.yml` – pravi `.exe` (Windows) i `.AppImage` (Linux/SteamOS) na svaki push
 
 ## Razvoj

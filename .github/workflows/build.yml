@@ -2,7 +2,7 @@ name: Instalacije (Windows i Linux)
 
 on:
   push:
-    paths-ignore: ['screenshots/**', 'README.md']
+    paths-ignore: ['README.md']
   workflow_dispatch:
 
 jobs:
