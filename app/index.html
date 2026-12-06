@@ -5,9 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Stasa Magacin</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=JetBrains+Mono:wght@500&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* Layout: one working screen — header, sticky search + brand tabs, product list with two steppers (Firma / Shop) per row; dialogs for add/edit/transfer; history as a second view. */
 :root{
@@ -205,6 +203,8 @@ dialog::backdrop{background:var(--scrim)}
 .demo-note{margin-top:24px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:16px}
 .demo-note p{margin:0;max-width:72ch}
 .demo-note strong{color:var(--fg)}
+.desk-actions{display:flex;gap:8px;flex-wrap:wrap}
+#desk-path{display:block;margin-top:4px}
 
 @media (max-width:720px){
   .thead{display:none}
@@ -298,8 +298,16 @@ dialog::backdrop{background:var(--scrim)}
     <ol class="hist" id="hist"></ol>
   </section>
 
-  <footer class="demo-note">
-    <p><strong>Ovo je demo.</strong> Nazivi, šifre i brendovi su preuzeti sa sajta stasa.rs (export od 20.11.2026). <strong>Količine su izmišljene</strong> i služe samo za probu, a izmene ostaju samo u ovom pregledaču. Prava verzija radi kao program na Windows računaru.</p>
+  <footer class="demo-note" id="desk-note" hidden>
+    <p><strong>Podaci se čuvaju na ovom računaru</strong>, sami od sebe posle svake promene. Svaki dan se pravi rezervna kopija (čuva se poslednjih <span id="desk-keep">30</span> dana). <span class="sku" id="desk-path"></span></p>
+    <div class="desk-actions">
+      <button type="button" class="btn ghost" id="desk-export" title="Sačuvaj kopiju na USB ili drugo mesto">Sačuvaj kopiju…</button>
+      <button type="button" class="btn ghost" id="desk-import" title="Vrati stanje iz ranije rezervne kopije">Vrati iz kopije…</button>
+      <button type="button" class="btn ghost" id="desk-folder">Otvori folder</button>
+    </div>
+  </footer>
+  <footer class="demo-note" id="web-note">
+    <p><strong>Ovo je demo.</strong> Nazivi, šifre i brendovi su preuzeti sa sajta stasa.rs (export od 20.11.2026). <strong>Količine su izmišljene</strong> i služe samo za probu<span id="web-only">, a izmene ostaju samo u ovom pregledaču. Prava verzija radi kao program na Windows računaru</span>.</p>
     <button type="button" class="btn ghost" id="reset-demo">Vrati početne podatke</button>
   </footer>
 </div>
@@ -368,9 +376,11 @@ var CATS=['Patrisa','Sota','Mooz',"DNK'a",'Pribor','Ostalo'];
 function $(s){return document.querySelector(s);}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function clampInt(v){var n=parseInt(v,10);return Number.isFinite(n)&&n>0?n:0;}
+var DESK=window.stasaDesktop||null;
 var SEED_P=null;
 function loadSeed(){
   if(SEED_P)return Promise.resolve(SEED_P);
+  if(DESK){try{var t=DESK.seed();if(!t)throw new Error('nema products.json');SEED_P=JSON.parse(t);return Promise.resolve(SEED_P);}catch(e){return Promise.reject(e);}}
   return fetch('products.json').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){SEED_P=d;return d;});
 }
 function seedHistory(){try{return JSON.parse(document.getElementById('seed-history').textContent);}catch(e){return [];}}
@@ -384,11 +394,14 @@ function seed(){
   });
   return {v:2,products:products,cats:CATS.slice(),history:history,nextId:products.length+1};
 }
+var RECOVERED=null;
+function validState(s){return !!(s&&s.v===2&&Array.isArray(s.products)&&Array.isArray(s.cats)&&Array.isArray(s.history));}
 function load(){
+  if(DESK){try{var r=DESK.load();RECOVERED=r.recoveredFrom||null;if(r.data){var d=JSON.parse(r.data);if(validState(d))return d;}}catch(e){}return null;}
   try{var raw=localStorage.getItem(KEY);if(!raw)return null;var s=JSON.parse(raw);if(s&&s.v===2&&Array.isArray(s.products)&&Array.isArray(s.cats)&&Array.isArray(s.history))return s;}catch(e){}
   return null;
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+function save(){try{var t=JSON.stringify(state);if(DESK)DESK.save(t);else localStorage.setItem(KEY,t);}catch(e){}}
 
 var state=load();
 var undo=null;
@@ -833,8 +846,33 @@ document.addEventListener('keydown',function(e){
   if(!typing&&(e.ctrlKey||e.metaKey)&&k==='z'&&undo){e.preventDefault();doUndo();}
 });
 
+/* ---------- Windows program ---------- */
+function deskInfo(){
+  try{var i=DESK.info();$('#desk-keep').textContent=i.keep;$('#desk-path').textContent='Fajl: '+i.dataFile;}catch(e){}
+}
+if(DESK){
+  $('#desk-note').hidden=false;$('#web-only').hidden=true;
+  deskInfo();
+  DESK.onSaveError(function(m){toast('Promena NIJE sačuvana na disk: '+m,false);});
+  $('#desk-folder').addEventListener('click',function(){DESK.openFolder();});
+  $('#desk-export').addEventListener('click',function(){
+    DESK.exportBackup().then(function(r){
+      if(r.ok)toast('Kopija je sačuvana: '+r.file,false);
+      else if(!r.canceled)toast('Kopija nije sačuvana: '+r.error,false);
+    });
+  });
+  $('#desk-import').addEventListener('click',function(){
+    DESK.importBackup().then(function(r){
+      if(r.canceled)return;
+      if(!r.ok){toast(r.error,false);return;}
+      snapshot('import');state=JSON.parse(r.data);save();ui.cat='Sve';ui.filter=null;setQuery('');renderAll();
+      toast('Vraćeno stanje iz kopije '+r.name+'.',true);
+    });
+  });
+}
+
 function boot(){
-  if(state){renderList();return;}
+  if(state){renderList();if(RECOVERED)toast('Glavni fajl sa podacima je bio oštećen, pa je učitana rezervna kopija '+RECOVERED+'.',false);return;}
   $('#empty').hidden=false;
   $('#empty-title').textContent='Učitavam proizvode…';
   $('#empty-sub').textContent='Spisak proizvoda sa sajta se učitava.';

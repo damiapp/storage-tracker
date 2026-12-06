@@ -1,0 +1,46 @@
+{
+  "name": "stasa-magacin",
+  "productName": "Stasa Magacin",
+  "version": "1.0.0",
+  "description": "Stanje robe za firmu i shop",
+  "author": "Stasa",
+  "private": true,
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis --x64"
+  },
+  "build": {
+    "appId": "rs.stasa.magacin",
+    "productName": "Stasa Magacin",
+    "files": [
+      "electron/**",
+      "app/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Stasa Magacin",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Stasa-Magacin-Setup-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "@fontsource/bricolage-grotesque": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/manrope": "^5.3.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  }
+}
