@@ -176,7 +176,9 @@ function createWindow() {
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
-  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  // Dozvoljeno je samo ponovno učitavanje sopstvenog ekrana (npr. posle odjave), ništa spolja.
+  const appUrl = require('url').pathToFileURL(path.join(__dirname, '..', 'app', 'index.html')).href;
+  win.webContents.on('will-navigate', (e, url) => { if (url.split('#')[0] !== appUrl) e.preventDefault(); });
 
   win.on('close', () => { saveWindowSettings(); flush(); });
   win.on('closed', () => { win = null; });

@@ -1662,7 +1662,10 @@ $('#logout-btn').addEventListener('click',function(){
   if(!logoutArmed){logoutArmed=true;b.textContent=NS.pending.length?NS.pending.length+' promena nije poslato. Ipak se odjavi?':'Sigurno? Klikni ponovo';logoutTimer=setTimeout(function(){logoutArmed=false;b.textContent='Odjavi se';},5000);return;}
   clearTimeout(logoutTimer);
   try{localStorage.removeItem('stasa-who');localStorage.removeItem(nsKey());}catch(e){}
-  NS.client.auth.signOut().finally(function(){location.reload();});
+  b.textContent='Odjavljujem…';b.disabled=true;
+  // scope local: odjava radi i bez interneta (briše prijavu sa ovog računara)
+  var done=false,go=function(){if(done)return;done=true;try{Object.keys(localStorage).forEach(function(k){if(/^stasa-auth/.test(k))localStorage.removeItem(k);});}catch(e){}location.reload();};
+  NS.client.auth.signOut({scope:'local'}).then(go,go);setTimeout(go,3000);
 });
 
 var pwdlg=$('#pwdlg');
