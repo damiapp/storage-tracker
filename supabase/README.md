@@ -31,3 +31,20 @@ select id, 'ns', 'Danijela' from auth.users where email = 'EMAIL@PRIMER.RS';   -
 Nalog bez reda u `profiles` ne vidi ništa.
 
 Preporuka: Authentication → Sign In / Providers → isključi **Allow new users to sign up**, da niko ne može sam da napravi nalog.
+
+## Ključ za sajt stasa.rs
+Program se sam poveže sa sajtom kad se Staša prijavi: ključ za WooCommerce REST API stoji u tabeli `site_config`,
+koju čita samo admin (Danijela i neprijavljeni ne vide ništa). Na računaru se čuva šifrovan.
+
+1. Na sajtu: WordPress admin → WooCommerce → Podešavanja → Napredno → REST API → **Dodaj ključ**.
+   Opis „Stasa Magacin“, korisnik: administrator, dozvole: **Čitanje/Pisanje**. Kopiraj oba koda (sajt ih pokaže samo jednom).
+2. Supabase → SQL Editor → nov upit, zameni kodove i klikni Run:
+```sql
+insert into public.site_config (url, consumer_key, consumer_secret)
+values ('https://stasa.rs', 'ck_OVDE', 'cs_OVDE')
+on conflict (id) do update set url = excluded.url, consumer_key = excluded.consumer_key, consumer_secret = excluded.consumer_secret;
+```
+3. Staša zatvori i ponovo otvori program. U kartici Sajt piše „Povezano sa stasa.rs“.
+
+Promena ključa: isti upit sa novim kodovima. Prekid: `delete from public.site_config;` (i na sajtu opozovi ključ).
+Važi od sledećeg pokretanja programa. Ključ se nikad ne upisuje u kod, repo ili instalaciju.

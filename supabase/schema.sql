@@ -176,3 +176,20 @@ grant execute on function public.ns_delete_item(uuid,uuid) to authenticated;
 
 alter publication supabase_realtime add table public.ns_items, public.ns_log;
 
+
+-- ===== Ključ za sajt stasa.rs (migracija site_config) =====
+-- Jedan red. Upisuje se samo iz Supabase SQL Editora; čita ga samo admin, program ga preuzme posle prijave.
+create table public.site_config (
+  id integer primary key default 1 check (id = 1),
+  url text not null default 'https://stasa.rs',
+  consumer_key text not null check (consumer_key like 'ck\_%'),
+  consumer_secret text not null check (consumer_secret like 'cs\_%'),
+  updated_at timestamptz not null default now()
+);
+alter table public.site_config enable row level security;
+create policy "admin reads site config" on public.site_config for select to authenticated
+  using ((select public.my_role()) = 'admin');
+revoke insert, update, delete on public.site_config from anon, authenticated;
+create function public._site_config_touch() returns trigger language plpgsql set search_path = '' as $$
+begin new.updated_at := now(); return new; end $$;
+create trigger site_config_touch before update on public.site_config for each row execute function public._site_config_touch();

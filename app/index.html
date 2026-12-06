@@ -517,8 +517,8 @@ dialog::backdrop{background:var(--scrim)}
     </div>
     <div class="empty site-connect" id="site-connect" hidden>
       <p class="empty-title">Program još nije povezan sa sajtom</p>
-      <p class="empty-sub">Treba jednom upisati ključ za WooCommerce REST API. Pravi se na sajtu za minut.</p>
-      <div class="empty-actions"><button type="button" class="btn primary" id="site-connect-btn">Poveži sa sajtom</button></div>
+      <p class="empty-sub" id="site-connect-sub">Ključ za sajt još nije upisan u bazu. Kad se upiše, program se poveže sam pri sledećem pokretanju.</p>
+      <div class="empty-actions"><button type="button" class="btn" id="site-connect-btn">Upiši ključ ručno</button></div>
     </div>
     <div id="site-body">
       <div class="toolbar site-tools">
@@ -1767,10 +1767,35 @@ function siteInit(){
   try{var c=JSON.parse(localStorage.getItem(SITE_KEY)||'null');if(c&&Array.isArray(c.rows)){SITE.rows=c.rows;SITE.at=c.at;}}catch(e){}
   DESK.onSiteProgress(function(m){SITE.progress=m;var el=document.getElementById('push-progress');if(el)el.textContent=m;if(SITE.loading&&ui.view==='site')renderSiteRun();});
   DESK.siteConfig().then(function(c){
-    SITE.connected=!!c.connected;SITE.url=c.url||'';siteBadge();
-    if(ui.view==='site')renderSite();
+    SITE.connected=!!c.connected;SITE.url=c.url||'';
+    return siteCloudKey();
+  }).then(function(){
+    siteBadge();if(ui.view==='site')renderSite();
     if(SITE.connected)sitePull();
   });
+}
+/* Ključ za sajt stoji u bazi (tabela site_config, čita je samo admin). Program ga preuzme posle prijave
+   i sačuva šifrovan na računaru, pa Staša ne mora ništa da upisuje. Promena ili brisanje ključa u bazi
+   važi od sledećeg pokretanja programa. */
+var SITE_KEY_AT='stasa-site-key-at';
+function siteCloudKey(){
+  if(!NS.client)return Promise.resolve();
+  return NS.client.from('site_config').select('url,consumer_key,consumer_secret,updated_at').maybeSingle().then(function(r){
+    if(r.error)return;   // nema interneta: radi sa ključem koji je već na računaru
+    var mark=null;try{mark=localStorage.getItem(SITE_KEY_AT);}catch(e){}
+    if(!r.data){
+      SITE.cloud=false;
+      if(mark){try{localStorage.removeItem(SITE_KEY_AT);}catch(e){}return DESK.siteDisconnect().then(function(){SITE.connected=false;SITE.url='';});}
+      return;
+    }
+    SITE.cloud=true;
+    if(SITE.connected&&mark===r.data.updated_at)return;
+    return DESK.siteConnect(r.data.url,r.data.consumer_key,r.data.consumer_secret).then(function(res){
+      if(!res.ok){SITE.err='Ključ za sajt iz baze ne radi: '+res.error;return;}
+      SITE.connected=true;SITE.url=res.url;SITE.err=null;
+      try{localStorage.setItem(SITE_KEY_AT,r.data.updated_at);}catch(e){}
+    });
+  },function(){});
 }
 function sitePull(){
   if(!SITE.connected)return Promise.resolve(false);
@@ -1893,7 +1918,7 @@ function siteRowHTML(x){
 function renderSite(){
   var conn=SITE.connected;
   $('#site-connect').hidden=conn;$('#site-body').hidden=!conn;$('#site-actions').hidden=!conn;$('#site-run').hidden=!conn;
-  if(!conn)return;
+  if(!conn){$('#site-connect-sub').textContent=SITE.err?SITE.err:'Ključ za sajt još nije upisan u bazu. Kad se upiše, program se poveže sam pri sledećem pokretanju.';return;}
   var L=siteCompute();siteBadge();renderSiteRun();
   document.querySelectorAll('#site-f .fchip').forEach(function(b){
     b.setAttribute('aria-pressed',String(b.dataset.sf===SITE.f));

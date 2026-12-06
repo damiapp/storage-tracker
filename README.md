@@ -17,9 +17,8 @@ Magacin, Shop NBGD i Belo stanje firme su samo na Stašinom računaru. Baza i do
 
 ## Sajt stasa.rs (program je glavni izvor količina)
 Kolona **Magacin** = stanje na sajtu, a menja se u programu. Kartica **Sajt** (samo kod Staše, samo u programu za računar):
-1. Jednom: **Poveži sa sajtom**. Na sajtu: WooCommerce → Podešavanja → Napredno → REST API → Dodaj ključ
-   (korisnik Staša, dozvole Čitanje/Pisanje), pa u program upiši consumer key (`ck_…`) i secret (`cs_…`).
-   Ključ se čuva šifrovan samo na tom računaru.
+1. Veza sa sajtom je automatska: ključ za WooCommerce REST API se jednom upiše u bazu (`supabase/README.md`, odeljak
+   „Ključ za sajt“), a program ga preuzme kad se Staša prijavi. Staša ništa ne upisuje.
 2. Kad završiš izmene: **Ažuriraj sajt**. Program odmah povuče trenutno stanje sa sajta i pokaže pregled:
    - *Nova količina na sajtu*: sajt dobija broj iz Magacina (označeno).
    - *Na sajtu se promenilo od poslednjeg slanja*: npr. prodato preko sajta. „Uračunaj u Magacin“ skida to iz Magacina;
