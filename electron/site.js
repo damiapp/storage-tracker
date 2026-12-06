@@ -74,8 +74,19 @@ async function call(c, method, p, q, body) {
   try { data = JSON.parse(text); } catch (e) { /* nije JSON */ }
   if (!res.ok) {
     const code = (data && data.code) || '';
-    if (res.status === 401 || res.status === 403 || /authentication|cannot_view|cannot_edit|cannot_create/.test(code)) {
-      throw Object.assign(new Error('Sajt je odbio ključ. Proveri da je ključ tačan i da ima dozvolu Read/Write.'), { status: res.status, auth: true });
+    const msg = plain(data && data.message);
+    const why = ' (' + res.status + (code ? ' ' + code : '') + (msg ? ': ' + msg : '') + ')';
+    if (method !== 'GET' && /write permission/i.test(msg)) {
+      throw Object.assign(new Error('Ključ ima dozvolu samo za čitanje. Na sajtu: WooCommerce → Podešavanja → Napredno → REST API → ključ → Dozvole: Čitanje/Pisanje.' + why), { status: res.status, auth: true });
+    }
+    if (/cannot_edit|cannot_create|cannot_batch|cannot_update/.test(code)) {
+      throw Object.assign(new Error('WordPress korisnik za koga je napravljen ključ nema pravo da menja proizvode. Ključ treba da pripada administratoru.' + why), { status: res.status, auth: true });
+    }
+    if ((res.status === 401 || res.status === 403) && !data) {
+      throw Object.assign(new Error('Server sajta je blokirao zahtev (zaštita na hostingu). Zamoli SkyHosting da dozvoli WooCommerce REST API (/wp-json/wc/v3).' + why), { status: res.status, auth: true });
+    }
+    if (res.status === 401 || res.status === 403 || /authentication|cannot_view/.test(code)) {
+      throw Object.assign(new Error('Sajt je odbio ključ. Proveri da je ključ tačan i da ima dozvolu Čitanje/Pisanje.' + why), { status: res.status, auth: true });
     }
     throw Object.assign(new Error('Sajt je vratio grešku ' + res.status + (data && data.message ? ': ' + plain(data.message) : '')), { status: res.status, html: !data });
   }
