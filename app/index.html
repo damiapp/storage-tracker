@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stasa Magacin</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=JetBrains+Mono:wght@500&family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: one working screen — header, sticky search + brand tabs, product list with two steppers (Firma / Shop) per row; dialogs for add/edit/transfer; history as a second view. */
+:root{
+  --bg:#f6f4f5;
+  --surface:#ffffff;
+  --surface-2:#f0ebee;
+  --line:#e3dbdf;
+  --fg:#1e191c;
+  --muted:#6e6268;
+  --accent:#ad2259;
+  --accent-fg:#ffffff;
+  --accent-soft:#f7e2ea;
+  --warn:#8f5400;
+  --warn-soft:#fcefd6;
+  --bad:#b0261b;
+  --bad-fg:#ffffff;
+  --bad-soft:#fbe3df;
+  --good:#1d7349;
+  --good-soft:#dbf1e4;
+  --scrim:rgba(30,14,22,.48);
+  --shadow:0 1px 2px rgba(40,18,30,.06),0 10px 30px rgba(40,18,30,.12);
+  --font-display:"Bricolage Grotesque","Manrope",system-ui,sans-serif;
+  --font-body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#151113;--surface:#1e191c;--surface-2:#292226;--line:#3a3035;--fg:#f3ecef;--muted:#a8989f;
+    --accent:#f0739f;--accent-fg:#22070f;--accent-soft:#3c1d2a;
+    --warn:#f2b45a;--warn-soft:#3a2b13;--bad:#ff8b7b;--bad-fg:#2a0b07;--bad-soft:#3f1d19;--good:#72d4a2;--good-soft:#16372a;
+    --scrim:rgba(0,0,0,.6);--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.45);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#151113;--surface:#1e191c;--surface-2:#292226;--line:#3a3035;--fg:#f3ecef;--muted:#a8989f;
+  --accent:#f0739f;--accent-fg:#22070f;--accent-soft:#3c1d2a;
+  --warn:#f2b45a;--warn-soft:#3a2b13;--bad:#ff8b7b;--bad-fg:#2a0b07;--bad-soft:#3f1d19;--good:#72d4a2;--good-soft:#16372a;
+  --scrim:rgba(0,0,0,.6);--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.45);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px}
+
+.app{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 56px}
+
+/* header */
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 20px;padding-bottom:14px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.mark-logo{width:42px;height:42px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.brand h1{font-family:var(--font-display);font-size:25px;line-height:1.1;margin:0;letter-spacing:-.01em;font-weight:700}
+.brand p{margin:3px 0 0;color:var(--muted);font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:var(--surface-2);color:var(--muted);border:1px solid var(--line);padding:1px 7px;border-radius:999px}
+.top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;padding:7px 14px;border-radius:8px;font-weight:700;color:var(--muted);font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--surface);padding:9px 16px;border-radius:10px;font-weight:700;font-size:14px;line-height:1.2}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--bad);border-color:transparent;background:transparent;padding-inline:8px}
+.btn.danger:hover{background:var(--bad-soft)}
+.btn.danger.armed{background:var(--bad);color:var(--bad-fg);border-color:var(--bad)}
+
+/* toolbar */
+.toolbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px 12px;display:grid;gap:12px;box-shadow:0 1px 0 var(--line)}
+.search{position:relative;display:block}
+.search svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.search input{width:100%;height:56px;border:1.5px solid var(--line);background:var(--surface);border-radius:13px;padding:0 100px 0 50px;font-size:17px}
+.search input::placeholder{color:var(--muted);opacity:.9}
+.search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.search kbd{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-family:var(--font-mono);font-size:12px;color:var(--muted);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:2px 7px;background:var(--surface-2)}
+.search .clear{position:absolute;right:9px;top:50%;transform:translateY(-50%);border:0;background:var(--surface-2);height:38px;padding:0 12px;border-radius:9px;color:var(--fg);font-size:13px;font-weight:700}
+.cats{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;padding:2px 2px 4px}
+.cat{flex:none;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);padding:7px 10px 7px 14px;border-radius:999px;font-weight:700;font-size:14px}
+.cat:hover{border-color:var(--muted)}
+.cat .n{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted);background:var(--surface-2);border-radius:999px;padding:1px 7px;min-width:26px;text-align:center}
+.cat.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.cat.on .n{background:color-mix(in srgb,var(--bg) 20%,transparent);color:var(--bg)}
+.statusline{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;font-size:13px;color:var(--muted)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fchip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:700;color:var(--fg)}
+.fchip:hover{border-color:var(--muted)}
+.fchip b{font-variant-numeric:tabular-nums;color:var(--muted)}
+.fchip[aria-pressed="true"]{background:var(--surface);border-color:var(--fg)}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.dot.warn{background:var(--warn)}
+.dot.bad{background:var(--bad)}
+.hint{margin:14px 0 10px;font-size:13px;color:var(--muted);max-width:75ch}
+.hint b{color:var(--fg)}
+
+/* list */
+.list{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.thead,.row{display:grid;grid-template-columns:minmax(0,1fr) 172px 172px;gap:12px;align-items:center;padding:10px 16px}
+.thead{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);background:var(--surface-2);border-bottom:1px solid var(--line);padding-block:9px}
+.thead .num{text-align:center}
+.row+.row{border-top:1px solid var(--line)}
+.row:hover{background:color-mix(in srgb,var(--surface-2) 50%,var(--surface))}
+.pname{display:flex;flex-direction:column;align-items:flex-start;gap:5px;border:0;background:transparent;text-align:left;padding:4px 0;min-width:0;width:100%;border-radius:6px}
+.pname .nm{font-weight:700;font-size:15.5px;line-height:1.3;overflow-wrap:anywhere}
+.pname:hover .nm{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chip{font-size:11.5px;font-weight:800;background:var(--accent-soft);color:var(--accent);padding:1px 8px;border-radius:999px;white-space:nowrap}
+.sku{font-family:var(--font-mono);font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.info{font-size:12.5px;color:var(--muted);font-weight:600}
+.more{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-top:1px solid var(--line);background:var(--surface-2);font-size:13px;color:var(--muted)}
+.cell{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.cell-label{display:none}
+.stepper{display:grid;grid-template-columns:42px 64px 42px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);height:42px}
+.sbtn{border:0;background:var(--surface-2);font-size:21px;font-weight:700;line-height:1;color:var(--fg);padding:0}
+.sbtn:hover:not(:disabled){background:var(--accent-soft);color:var(--accent)}
+.sbtn:disabled{opacity:.35;cursor:not-allowed}
+.qty{border:0;border-inline:1px solid var(--line);background:var(--surface);font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;padding:0}
+.qty:hover{background:var(--surface-2)}
+.lv-low .qty{background:var(--warn-soft);color:var(--warn)}
+.lv-out .qty{background:var(--bad-soft);color:var(--bad)}
+.qty-input{width:100%;min-width:0;border:0;border-inline:1px solid var(--accent);text-align:center;font-size:18px;font-weight:800;background:var(--surface);font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield;padding:0}
+.qty-input::-webkit-inner-spin-button,.qty-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.qty-input:focus{outline:2px solid var(--accent);outline-offset:-2px}
+@keyframes flash{from{background:var(--accent-soft)}to{background:transparent}}
+.row.flash{animation:flash 2.4s ease-out}
+.empty{padding:36px 20px;text-align:center;display:grid;gap:8px;justify-items:center}
+.empty-title{margin:0;font-weight:800;font-size:16px}
+.empty-sub{margin:0;color:var(--muted);font-size:14px;max-width:48ch}
+.empty-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+
+/* history */
+.hist-head{display:flex;justify-content:space-between;align-items:flex-end;gap:8px 16px;flex-wrap:wrap;margin:6px 0 14px}
+.hist-head h2{font-family:var(--font-display);font-size:23px;margin:0;letter-spacing:-.01em}
+.hist-head p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.hist{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.hitem{display:grid;grid-template-columns:96px minmax(0,1.25fr) minmax(0,1fr) 76px;gap:12px;align-items:center;padding:11px 16px;font-size:14px}
+.hitem+.hitem{border-top:1px solid var(--line)}
+.hitem time{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.hprod{display:flex;flex-direction:column;gap:4px;min-width:0}
+.hprod .nm{font-weight:700;overflow-wrap:anywhere}
+.hprod .chip{align-self:flex-start}
+.hwhat{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;min-width:0}
+.loc{font-weight:700}
+.fromto{color:var(--muted);font-variant-numeric:tabular-nums}
+.fromto b{color:var(--fg)}
+.note{font-size:12.5px;color:var(--muted);flex-basis:100%}
+.delta{justify-self:end;font-weight:800;font-variant-numeric:tabular-nums;padding:2px 9px;border-radius:999px;font-size:13px;white-space:nowrap}
+.delta.up{background:var(--good-soft);color:var(--good)}
+.delta.down{background:var(--bad-soft);color:var(--bad)}
+.delta.move{background:var(--surface-2);color:var(--fg)}
+.hempty{padding:24px 16px;color:var(--muted);text-align:center}
+.compact-list{background:transparent;border:0;border-radius:0}
+.hitem.compact{grid-template-columns:88px minmax(0,1fr) auto;padding:8px 0}
+
+/* dialog */
+dialog{border:0;padding:0;border-radius:16px;background:var(--surface);color:var(--fg);width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-shadow:var(--shadow)}
+dialog::backdrop{background:var(--scrim)}
+.dform{display:grid;gap:14px;padding:22px}
+.dhead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dhead h2{font-family:var(--font-display);font-size:22px;margin:0;letter-spacing:-.01em}
+.xbtn{border:0;background:var(--surface-2);width:36px;height:36px;border-radius:9px;font-size:20px;line-height:1;flex:none}
+.field{display:grid;gap:6px;min-width:0}
+.field>span{font-size:13px;font-weight:700;color:var(--muted)}
+.field input,.field select{height:44px;border:1.5px solid var(--line);border-radius:9px;background:var(--surface);padding:0 12px;font-size:15px;width:100%;min-width:0}
+.field input:focus,.field select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.panel{background:var(--surface-2);border-radius:12px;padding:14px;display:grid;gap:14px}
+.ptitle{display:block;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px}
+.stock{display:flex;gap:28px;flex-wrap:wrap}
+.stock div{display:grid}
+.stock small{font-size:12px;color:var(--muted);font-weight:700}
+.stock b{font-size:24px;font-variant-numeric:tabular-nums;line-height:1.15}
+.moverow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.moverow input{width:80px;height:40px;border:1.5px solid var(--line);border-radius:9px;background:var(--surface);text-align:center;font-weight:800;font-size:16px}
+.moverow input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.msg{margin:0;font-size:13px;font-weight:600}
+.msg.err{color:var(--bad)}
+.msg.ok{color:var(--good)}
+.dactions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:4px}
+.spacer{flex:1}
+
+/* toast + footer */
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);border-radius:12px;padding:9px 9px 9px 16px;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow);z-index:20;width:max-content;max-width:calc(100vw - 32px);font-size:14px;font-weight:600}
+.toast span{min-width:0;overflow-wrap:anywhere}
+.toast button{border:0;background:color-mix(in srgb,var(--bg) 20%,transparent);color:var(--bg);font-weight:800;padding:7px 12px;border-radius:8px;flex:none}
+.toast.show{animation:tin .18s ease-out}
+@keyframes tin{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+.demo-note{margin-top:24px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:16px}
+.demo-note p{margin:0;max-width:72ch}
+.demo-note strong{color:var(--fg)}
+
+@media (max-width:720px){
+  .thead{display:none}
+  .row{grid-template-columns:1fr 1fr;gap:10px 12px;padding:12px 14px}
+  .pname{grid-column:1/-1}
+  .cell{align-items:stretch}
+  .cell-label{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+  .stepper{grid-template-columns:44px minmax(0,1fr) 44px;width:100%;height:46px}
+  .search kbd{display:none}
+  .search input{padding-right:84px}
+  .hitem:not(.compact){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"time delta" "prod prod" "what what";gap:4px 12px}
+  .hitem:not(.compact) time{grid-area:time}
+  .hitem:not(.compact) .hprod{grid-area:prod}
+  .hitem:not(.compact) .hwhat{grid-area:what}
+  .hitem:not(.compact) .delta{grid-area:delta}
+}
+@media (max-width:420px){
+  .two{grid-template-columns:1fr}
+  .brand h1{font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="mark-logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="9" y="1.8" width="6" height="7" rx="1.5" fill="currentColor"/><rect x="5" y="9.2" width="14" height="12.8" rx="3.6" fill="currentColor" fill-opacity=".3" stroke="currentColor" stroke-width="1.6"/></svg>
+      </div>
+      <div>
+        <h1>Stasa Magacin</h1>
+        <p>Stanje robe za firmu i shop · <span id="total-count">0</span> proizvoda <span class="badge">Demo</span></p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="seg" aria-label="Prikaz">
+        <button type="button" id="view-products" aria-pressed="true">Proizvodi</button>
+        <button type="button" id="view-history" aria-pressed="false">Istorija</button>
+      </div>
+      <button type="button" class="btn primary" id="add-btn">+ Dodaj proizvod</button>
+    </div>
+  </header>
+
+  <section id="products-view">
+    <div class="toolbar">
+      <label class="search" for="q">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Traži po nazivu, šifri ili vrsti, npr. titanium 16 ili dnka builder" aria-label="Pretraga proizvoda">
+        <kbd id="kbd-hint">Ctrl K</kbd>
+        <button type="button" class="clear" id="clear-q" hidden>Obriši</button>
+      </label>
+      <div class="cats" id="cats" aria-label="Brendovi i kategorije"></div>
+      <div class="statusline">
+        <span id="shown"></span>
+        <div class="filters">
+          <span>Prikaži samo:</span>
+          <button type="button" class="fchip" data-f="low" aria-pressed="false" title="Firma ili shop ima 1 do 3 komada"><span class="dot warn"></span>Pri kraju <b id="n-low">0</b></button>
+          <button type="button" class="fchip" data-f="out" aria-pressed="false" title="Firma ili shop ima 0 komada"><span class="dot bad"></span>Nema na stanju <b id="n-out">0</b></button>
+        </div>
+      </div>
+    </div>
+
+    <p class="hint">Klikni <b>+</b> ili <b>−</b> da promeniš količinu, ili klikni na broj i upiši tačno stanje. Klik na naziv proizvoda otvara izmene i prebacivanje robe između firme i shopa.</p>
+
+    <div class="list">
+      <div class="thead" aria-hidden="true"><span>Proizvod</span><span class="num">Firma</span><span class="num">Shop</span></div>
+      <div id="rows"></div>
+      <div class="more" id="more" hidden><span id="more-text"></span><button type="button" class="btn" id="more-btn">Prikaži još</button></div>
+      <div class="empty" id="empty" hidden>
+        <p class="empty-title" id="empty-title"></p>
+        <p class="empty-sub" id="empty-sub"></p>
+        <div class="empty-actions">
+          <button type="button" class="btn primary" id="empty-add" hidden></button>
+          <button type="button" class="btn" id="empty-reset" hidden>Prikaži sve proizvode</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="history-view" hidden>
+    <div class="hist-head">
+      <div>
+        <h2>Istorija promena</h2>
+        <p>Svaka promena količine se beleži sama: šta je promenjeno, gde i kada.</p>
+      </div>
+      <span class="sku" id="hist-count"></span>
+    </div>
+    <ol class="hist" id="hist"></ol>
+  </section>
+
+  <footer class="demo-note">
+    <p><strong>Ovo je demo.</strong> Nazivi, šifre i brendovi su preuzeti sa sajta stasa.rs (export od 20.11.2026). <strong>Količine su izmišljene</strong> i služe samo za probu, a izmene ostaju samo u ovom pregledaču. Prava verzija radi kao program na Windows računaru.</p>
+    <button type="button" class="btn ghost" id="reset-demo">Vrati početne podatke</button>
+  </footer>
+</div>
+
+<dialog id="pdlg" aria-labelledby="pdlg-title">
+  <form class="dform" id="pform" novalidate>
+    <div class="dhead">
+      <h2 id="pdlg-title">Nov proizvod</h2>
+      <button type="button" class="xbtn" id="pdlg-x" aria-label="Zatvori">×</button>
+    </div>
+    <label class="field" for="f-name"><span>Naziv proizvoda</span><input id="f-name" type="text" autocomplete="off" placeholder="npr. Gel lak Nude 05, 8 ml"></label>
+    <div class="two">
+      <label class="field" for="f-sku"><span>Šifra sa kase</span><input id="f-sku" type="text" inputmode="numeric" autocomplete="off" placeholder="npr. 10105"></label>
+      <label class="field" for="f-cat"><span>Brend / kategorija</span><select id="f-cat"></select></label>
+    </div>
+    <label class="field" for="f-newcat" id="f-newcat-wrap" hidden><span>Naziv nove kategorije</span><input id="f-newcat" type="text" autocomplete="off" placeholder="npr. Nalepnice"></label>
+    <div class="two" id="qty-fields">
+      <label class="field" for="f-firma"><span>Količina u firmi</span><input id="f-firma" type="number" min="0" step="1" inputmode="numeric"></label>
+      <label class="field" for="f-shop"><span>Količina u shopu</span><input id="f-shop" type="number" min="0" step="1" inputmode="numeric"></label>
+    </div>
+    <div id="edit-extras" hidden>
+      <div class="panel">
+        <div class="stock">
+          <div><small>Firma</small><b id="stock-firma">0</b></div>
+          <div><small>Shop</small><b id="stock-shop">0</b></div>
+          <div><small>Ukupno</small><b id="stock-total">0</b></div>
+        </div>
+        <div>
+          <span class="ptitle">Prebaci robu</span>
+          <div class="moverow">
+            <input id="f-move" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="Broj komada za prebacivanje">
+            <span>kom.</span>
+            <button type="button" class="btn" data-move="firma>shop">Firma → Shop</button>
+            <button type="button" class="btn" data-move="shop>firma">Shop → Firma</button>
+          </div>
+          <p class="msg" id="move-msg" hidden></p>
+        </div>
+      </div>
+      <div style="margin-top:14px">
+        <span class="ptitle">Poslednje promene</span>
+        <ol class="hist compact-list" id="phist"></ol>
+      </div>
+    </div>
+    <p class="msg err" id="f-err" hidden></p>
+    <div class="dactions">
+      <button type="button" class="btn danger" id="del" hidden>Obriši proizvod</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" id="cancel-btn">Zatvori</button>
+      <button type="submit" class="btn primary" id="save-btn">Dodaj proizvod</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="application/json" id="seed-history">[{"m":3070,"i":557,"kind":"adjust","loc":"shop","from":7,"to":6,"note":"Prodaja"},{"m":2990,"i":969,"kind":"adjust","loc":"shop","from":7,"to":6,"note":"Prodaja"},{"m":1720,"i":526,"kind":"adjust","loc":"firma","from":3,"to":15,"note":"Prijem robe"},{"m":1560,"i":757,"kind":"adjust","loc":"shop","from":7,"to":5,"note":"Prodaja"},{"m":130,"i":482,"kind":"move","src":"firma","dst":"shop","n":4,"note":""},{"m":70,"i":1305,"kind":"adjust","loc":"firma","from":4,"to":24,"note":"Prijem robe"},{"m":25,"i":1236,"kind":"adjust","loc":"shop","from":12,"to":11,"note":"Prodaja"}]</script>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-msg"></span><button type="button" id="toast-undo">Poništi</button></div>
+
+<script>
+(function(){
+'use strict';
+var KEY='stasa-magacin-demo-v2';
+var LOW=3,PAGE=100;
+var LOC={firma:'Firma',shop:'Shop'};
+var FROM={firma:'iz firme',shop:'iz shopa'};
+var TO={firma:'u firmu',shop:'u shop'};
+var CATS=['Patrisa','Sota','Mooz',"DNK'a",'Pribor','Ostalo'];
+function $(s){return document.querySelector(s);}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function clampInt(v){var n=parseInt(v,10);return Number.isFinite(n)&&n>0?n:0;}
+var SEED_P=null;
+function loadSeed(){
+  if(SEED_P)return Promise.resolve(SEED_P);
+  return fetch('products.json').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){SEED_P=d;return d;});
+}
+function seedHistory(){try{return JSON.parse(document.getElementById('seed-history').textContent);}catch(e){return [];}}
+function seed(){
+  var now=Date.now();
+  var products=SEED_P.map(function(r,i){return {id:'p'+(i+1),name:r[0],sku:r[1],cat:r[2],info:r[3],extra:r[4],firma:r[5],shop:r[6]};});
+  var history=seedHistory().filter(function(h){return products[h.i];}).map(function(h){
+    var p=products[h.i],e={t:now-h.m*60000,pid:p.id,name:p.name,cat:p.cat,kind:h.kind,note:h.note||''};
+    if(h.kind==='move'){e.src=h.src;e.dst=h.dst;e.n=h.n;}else{e.loc=h.loc;e.from=h.from;e.to=h.to;}
+    return e;
+  });
+  return {v:2,products:products,cats:CATS.slice(),history:history,nextId:products.length+1};
+}
+function load(){
+  try{var raw=localStorage.getItem(KEY);if(!raw)return null;var s=JSON.parse(raw);if(s&&s.v===2&&Array.isArray(s.products)&&Array.isArray(s.cats)&&Array.isArray(s.history))return s;}catch(e){}
+  return null;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+
+var state=load();
+var undo=null;
+var ui={q:'',cat:'Sve',filter:null,view:'products',limit:PAGE};
+
+/* ---------- search ---------- */
+function norm(s){return String(s).toLowerCase().replace(/đ/g,'dj').replace(/['’`]/g,'').normalize('NFD').replace(/[̀-ͯ]/g,'');}
+function tokens(q){return norm(q).split(/\s+/).filter(Boolean);}
+var idxCache=new Map();
+function idx(p){
+  var k=p.name+'\u0001'+p.cat+'\u0001'+p.sku+'\u0001'+(p.info||'')+'\u0001'+(p.extra||'');var v=idxCache.get(k);
+  if(!v){var hay=norm(p.name+' '+p.cat+' '+p.sku+' '+(p.info||'')+' '+(p.extra||''));v={hay:hay,words:hay.split(/[^a-z0-9]+/).filter(Boolean)};idxCache.set(k,v);}
+  return v;
+}
+function lev(a,b,max){
+  var m=a.length,n=b.length;if(Math.abs(m-n)>max)return max+1;
+  var prev=[];for(var j=0;j<=n;j++)prev[j]=j;
+  for(var i=1;i<=m;i++){
+    var cur=[i],rowMin=i;
+    for(var k=1;k<=n;k++){
+      var v=Math.min(prev[k]+1,cur[k-1]+1,prev[k-1]+(a.charCodeAt(i-1)===b.charCodeAt(k-1)?0:1));
+      cur[k]=v;if(v<rowMin)rowMin=v;
+    }
+    if(rowMin>max)return max+1;prev=cur;
+  }
+  return prev[n];
+}
+function tokenScore(t,hay,words){
+  var i;
+  for(i=0;i<words.length;i++){if(words[i].indexOf(t)===0)return 3;}
+  if(hay.indexOf(t)!==-1)return 2;
+  if(t.length>=4){
+    var max=t.length>=7?2:1;
+    for(i=0;i<words.length;i++){var w=words[i];if(w.length<3)continue;
+      if(lev(t,w.slice(0,t.length),max)<=max||lev(t,w,max)<=max)return 1;}
+  }
+  return 0;
+}
+function scoreProduct(p,toks){
+  if(!toks.length)return 1;var x=idx(p),s=0;
+  for(var i=0;i<toks.length;i++){var ts=tokenScore(toks[i],x.hay,x.words);if(!ts)return 0;s+=ts;}
+  return s;
+}
+function highlight(text,toks){
+  text=String(text);if(!toks.length)return esc(text);
+  var out='',map=[];
+  for(var i=0;i<text.length;i++){var n=norm(text[i]);for(var k=0;k<n.length;k++){out+=n[k];map.push(i);}}
+  var marks=new Array(text.length).fill(false);
+  toks.forEach(function(t){var from=0,ix;while((ix=out.indexOf(t,from))!==-1){for(var k=ix;k<ix+t.length;k++)marks[map[k]]=true;from=ix+1;}});
+  var html='',open=false;
+  for(var j=0;j<text.length;j++){
+    if(marks[j]&&!open){html+='<mark>';open=true;}
+    if(!marks[j]&&open){html+='</mark>';open=false;}
+    html+=esc(text[j]);
+  }
+  if(open)html+='</mark>';
+  return html;
+}
+
+/* ---------- helpers ---------- */
+function byId(id){for(var i=0;i<state.products.length;i++)if(state.products[i].id===id)return state.products[i];return null;}
+function level(n){return n===0?'out':(n<=LOW?'low':'ok');}
+function isLow(p){return (p.firma>0&&p.firma<=LOW)||(p.shop>0&&p.shop<=LOW);}
+function isOut(p){return p.firma===0||p.shop===0;}
+function catOrder(c){var i=state.cats.indexOf(c);return i<0?999:i;}
+function cmpName(a,b){return a.name.localeCompare(b.name,'sr',{numeric:true,sensitivity:'base'});}
+function plural(n,one,few,many){var a=n%10,b=n%100;if(a===1&&b!==11)return one;if(a>=2&&a<=4&&(b<12||b>14))return few;return many;}
+function fmtTime(t){
+  var d=new Date(t),now=new Date();
+  var hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  var day0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+  if(t>=day0)return 'Danas '+hm;
+  if(t>=day0-864e5)return 'Juče '+hm;
+  return d.getDate()+'.'+(d.getMonth()+1)+'. '+hm;
+}
+
+/* ---------- rendering ---------- */
+var rowsEl=$('#rows'),catsEl=$('#cats'),qEl=$('#q');
+
+function compute(){
+  var toks=tokens(ui.q),matched=[];
+  state.products.forEach(function(p){
+    var s=scoreProduct(p,toks);if(!s)return;
+    if(ui.filter==='low'&&!isLow(p))return;
+    if(ui.filter==='out'&&!isOut(p))return;
+    matched.push({p:p,s:s});
+  });
+  var counts={};matched.forEach(function(x){counts[x.p.cat]=(counts[x.p.cat]||0)+1;});
+  var visible=ui.cat==='Sve'?matched.slice():matched.filter(function(x){return x.p.cat===ui.cat;});
+  visible.sort(function(a,b){
+    if(toks.length&&b.s!==a.s)return b.s-a.s;
+    return (catOrder(a.p.cat)-catOrder(b.p.cat))||cmpName(a.p,b.p);
+  });
+  return {toks:toks,matched:matched,counts:counts,visible:visible};
+}
+function cellHTML(p,loc){
+  var n=p[loc],lv=level(n);
+  var status=lv==='out'?', nema na stanju':(lv==='low'?', pri kraju':'');
+  return '<div class="cell" data-loc="'+loc+'"><span class="cell-label">'+LOC[loc]+'</span>'+
+    '<div class="stepper lv-'+lv+'">'+
+    '<button type="button" class="sbtn" data-act="dec" aria-label="Skini 1 komad, '+LOC[loc]+'"'+(n===0?' disabled':'')+'>−</button>'+
+    '<button type="button" class="qty" data-act="edit" aria-label="'+LOC[loc]+': '+n+' kom'+status+'. Klikni da upišeš tačnu količinu" title="Klikni da upišeš tačnu količinu">'+n+'</button>'+
+    '<button type="button" class="sbtn" data-act="inc" aria-label="Dodaj 1 komad, '+LOC[loc]+'">+</button>'+
+    '</div></div>';
+}
+function rowHTML(p,toks){
+  return '<div class="row" data-id="'+p.id+'">'+
+    '<button type="button" class="pname" data-act="open" title="Otvori izmene">'+
+      '<span class="nm">'+highlight(p.name,toks)+'</span>'+
+      '<span class="meta"><span class="chip">'+esc(p.cat)+'</span>'+(p.info?'<span class="info">'+highlight(p.info,toks)+'</span>':'')+(p.sku?'<span class="sku">šifra '+highlight(p.sku,toks)+'</span>':'')+'</span>'+
+    '</button>'+cellHTML(p,'firma')+cellHTML(p,'shop')+'</div>';
+}
+function renderMeta(c){
+  c=c||compute();
+  var cats=['Sve'].concat(state.cats);
+  catsEl.innerHTML=cats.map(function(cat){
+    var n=cat==='Sve'?c.matched.length:(c.counts[cat]||0),on=ui.cat===cat;
+    return '<button type="button" class="cat'+(on?' on':'')+'" data-cat="'+esc(cat)+'" aria-pressed="'+on+'">'+esc(cat)+'<span class="n">'+n+'</span></button>';
+  }).join('');
+  $('#n-low').textContent=state.products.filter(isLow).length;
+  $('#n-out').textContent=state.products.filter(isOut).length;
+  document.querySelectorAll('.fchip').forEach(function(b){b.setAttribute('aria-pressed',String(ui.filter===b.dataset.f));});
+  $('#shown').textContent='Pronađeno '+fmtN(c.visible.length)+' od '+fmtN(state.products.length)+' proizvoda';
+  $('#total-count').textContent=fmtN(state.products.length);
+  return c;
+}
+function fmtN(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function renderList(){
+  var c=renderMeta();
+  var shown=c.visible.slice(0,ui.limit);
+  rowsEl.innerHTML=shown.map(function(x){return rowHTML(x.p,c.toks);}).join('');
+  var rest=c.visible.length-shown.length,more=$('#more');
+  more.hidden=rest<=0;
+  if(rest>0){
+    $('#more-text').textContent='Prikazano prvih '+fmtN(shown.length)+'. Kucaj u pretragu da brže nađeš proizvod.';
+    $('#more-btn').textContent='Prikaži još '+Math.min(PAGE,rest)+' (ostalo '+fmtN(rest)+')';
+  }
+  renderEmpty(c);
+}
+function resetLimit(){ui.limit=PAGE;}
+function reveal(id){
+  var c=compute(),ix=-1;
+  for(var i=0;i<c.visible.length;i++){if(c.visible[i].p.id===id){ix=i;break;}}
+  if(ix>=ui.limit)ui.limit=Math.ceil((ix+1)/PAGE)*PAGE;
+  renderList();flash(id);
+}
+$('#more-btn').addEventListener('click',function(){ui.limit+=PAGE;renderList();});
+function renderEmpty(c){
+  var empty=$('#empty'),add=$('#empty-add'),reset=$('#empty-reset');
+  if(c.visible.length){empty.hidden=true;return;}
+  empty.hidden=false;add.hidden=true;reset.hidden=true;
+  var q=ui.q.trim();
+  if(!state.products.length){
+    $('#empty-title').textContent='Još nema proizvoda';
+    $('#empty-sub').textContent='Dodaj prvi proizvod i njegovu količinu u firmi i shopu.';
+    add.textContent='+ Dodaj proizvod';add.hidden=false;
+  }else if(q&&ui.cat!=='Sve'&&c.matched.length){
+    $('#empty-title').textContent='U kategoriji '+ui.cat+' nema rezultata za „'+q+'“';
+    $('#empty-sub').textContent='Pronađeno je '+c.matched.length+' u drugim kategorijama.';
+    reset.textContent='Prikaži u svim kategorijama';reset.hidden=false;
+  }else if(q){
+    $('#empty-title').textContent='Nema proizvoda za „'+q+'“';
+    $('#empty-sub').textContent='Proveri da li je naziv dobro ukucan ili probaj šifru sa kase. Ako proizvod još nije unet, dodaj ga.';
+    add.textContent='+ Dodaj „'+q+'“ kao nov proizvod';add.hidden=false;
+  }else{
+    $('#empty-title').textContent='Nema proizvoda za ovaj prikaz';
+    $('#empty-sub').textContent='Nijedan proizvod u ovoj kategoriji ne odgovara izabranom filteru.';
+    reset.textContent='Prikaži sve proizvode';reset.hidden=false;
+  }
+}
+function updateRow(id,loc,focusAct){
+  var row=rowsEl.querySelector('.row[data-id="'+id+'"]');if(!row)return;
+  var p=byId(id);if(!p){row.remove();return;}
+  var act=null,aloc=null,ae=document.activeElement;
+  if(ae&&row.contains(ae)){act=ae.dataset?ae.dataset.act||null:null;var cl=ae.closest('.cell');aloc=cl?cl.dataset.loc:null;}
+  if(focusAct){act=focusAct;aloc=loc;}
+  var tmp=document.createElement('div');tmp.innerHTML=rowHTML(p,tokens(ui.q));
+  var nr=tmp.firstElementChild;row.replaceWith(nr);
+  if(act){
+    var t=nr.querySelector((aloc?'.cell[data-loc="'+aloc+'"] ':'')+'[data-act="'+act+'"]');
+    if(t&&!t.disabled)t.focus();
+    else if(aloc){var qb=nr.querySelector('.cell[data-loc="'+aloc+'"] .qty');if(qb)qb.focus();}
+  }
+}
+function histItemHTML(h,compact){
+  var what='',delta='';
+  if(h.kind==='adjust'||h.kind==='set'){
+    var d=h.to-h.from;
+    what='<span class="loc">'+LOC[h.loc]+'</span><span class="fromto">'+h.from+' → <b>'+h.to+'</b></span>';
+    delta='<span class="delta '+(d>0?'up':'down')+'">'+(d>0?'+':'−')+Math.abs(d)+'</span>';
+  }else if(h.kind==='move'){
+    what='<span class="loc">'+LOC[h.src]+' → '+LOC[h.dst]+'</span><span class="fromto">prebačeno</span>';
+    delta='<span class="delta move">'+h.n+' kom</span>';
+  }else if(h.kind==='new'){
+    what='<span class="loc">Nov proizvod</span><span class="fromto">Firma <b>'+h.firma+'</b>, Shop <b>'+h.shop+'</b></span>';
+  }else if(h.kind==='delete'){
+    what='<span class="loc">Proizvod obrisan</span>';
+  }
+  return '<li class="hitem'+(compact?' compact':'')+'">'+
+    '<time datetime="'+new Date(h.t).toISOString()+'">'+fmtTime(h.t)+'</time>'+
+    (compact?'':'<span class="hprod"><span class="nm">'+esc(h.name)+'</span><span class="chip">'+esc(h.cat)+'</span></span>')+
+    '<span class="hwhat">'+what+(h.note?'<span class="note">'+esc(h.note)+'</span>':'')+'</span>'+delta+'</li>';
+}
+function renderHistory(){
+  var items=state.history.slice().reverse();
+  $('#hist').innerHTML=items.length?items.map(function(h){return histItemHTML(h,false);}).join(''):'<li class="hempty">Još nema promena.</li>';
+  $('#hist-count').textContent=items.length+' '+plural(items.length,'promena','promene','promena');
+}
+function renderAll(){
+  if(ui.cat!=='Sve'&&state.cats.indexOf(ui.cat)<0)ui.cat='Sve';
+  renderList();
+  if(ui.view==='history')renderHistory();
+}
+function flash(id){
+  var row=rowsEl.querySelector('.row[data-id="'+id+'"]');if(!row)return;
+  row.classList.add('flash');
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  row.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'});
+  setTimeout(function(){row.classList.remove('flash');},2500);
+}
+
+/* ---------- undo + toast ---------- */
+function snapshot(key,extra){undo=Object.assign({snap:JSON.stringify(state),key:key,at:Date.now()},extra||{});}
+function doUndo(){
+  if(!undo)return;
+  state=JSON.parse(undo.snap);undo=null;save();renderAll();
+  toast('Vraćeno na prethodno stanje.',false);
+}
+var toastEl=$('#toast'),toastTimer=null;
+function toast(msg,canUndo){
+  $('#toast-msg').textContent=msg;
+  $('#toast-undo').hidden=!(canUndo&&undo);
+  toastEl.hidden=false;toastEl.classList.remove('show');void toastEl.offsetWidth;toastEl.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){toastEl.hidden=true;},6000);
+}
+$('#toast-undo').addEventListener('click',doUndo);
+
+/* ---------- quantity changes ---------- */
+function setQty(id,loc,val,kind,focusAct){
+  var p=byId(id);if(!p)return;
+  val=Math.max(0,Math.round(val));var from=p[loc];
+  if(val===from){updateRow(id,loc,focusAct);return;}
+  var key=kind+'|'+id+'|'+loc,last=state.history[state.history.length-1];
+  var coalesce=kind==='adjust'&&undo&&undo.key===key&&Date.now()-undo.at<5000&&last&&last.kind==='adjust'&&last.pid===id&&last.loc===loc;
+  if(!coalesce)snapshot(key,{from:from});
+  p[loc]=val;
+  if(coalesce){last.to=val;last.t=Date.now();if(last.to===last.from)state.history.pop();}
+  else state.history.push({t:Date.now(),pid:id,name:p.name,cat:p.cat,kind:kind,loc:loc,from:from,to:val,note:kind==='set'?'Upisano ručno':''});
+  undo.at=Date.now();
+  save();updateRow(id,loc,focusAct);renderMeta();
+  if(ui.view==='history')renderHistory();
+  toast(p.name+' · '+LOC[loc]+' '+undo.from+' → '+val,true);
+}
+function startEdit(row,loc){
+  var p=byId(row.dataset.id);if(!p)return;
+  var btn=row.querySelector('.cell[data-loc="'+loc+'"] .qty');if(!btn)return;
+  var inp=document.createElement('input');
+  inp.type='number';inp.min='0';inp.step='1';inp.inputMode='numeric';inp.className='qty-input';inp.id='qty-edit';
+  inp.value=p[loc];inp.setAttribute('aria-label','Nova količina, '+LOC[loc]);
+  btn.replaceWith(inp);inp.focus();inp.select();
+  var done=false;
+  function finish(commit,viaKey){
+    if(done)return;done=true;
+    var f=viaKey?'edit':null;
+    if(commit){var v=parseInt(inp.value,10);if(Number.isFinite(v)&&v>=0){setQty(p.id,loc,v,'set',f);return;}}
+    updateRow(p.id,loc,f);
+  }
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();finish(true,true);}
+    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(false,true);}
+  });
+  inp.addEventListener('blur',function(){finish(true,false);});
+}
+rowsEl.addEventListener('click',function(e){
+  var b=e.target.closest('[data-act]');if(!b)return;
+  var row=b.closest('.row');if(!row)return;
+  var id=row.dataset.id,p=byId(id);if(!p)return;
+  var cell=b.closest('.cell'),loc=cell?cell.dataset.loc:null;
+  switch(b.dataset.act){
+    case 'inc':setQty(id,loc,p[loc]+1,'adjust');break;
+    case 'dec':if(p[loc]>0)setQty(id,loc,p[loc]-1,'adjust');break;
+    case 'edit':startEdit(row,loc);break;
+    case 'open':openEdit(id);break;
+  }
+});
+
+/* ---------- search, tabs, filters ---------- */
+function setQuery(v){
+  ui.q=v;resetLimit();if(qEl.value!==v)qEl.value=v;
+  var has=v.length>0;$('#clear-q').hidden=!has;$('#kbd-hint').hidden=has;
+  renderList();
+}
+qEl.addEventListener('input',function(){setQuery(qEl.value);});
+qEl.addEventListener('keydown',function(e){if(e.key==='Escape'&&qEl.value){e.preventDefault();setQuery('');}});
+$('#clear-q').addEventListener('click',function(){setQuery('');qEl.focus();});
+catsEl.addEventListener('click',function(e){
+  var b=e.target.closest('.cat');if(!b)return;
+  ui.cat=b.dataset.cat;resetLimit();renderList();
+  var nb=catsEl.querySelector('.cat[data-cat="'+CSS.escape(ui.cat)+'"]');if(nb)nb.focus();
+});
+document.querySelectorAll('.fchip').forEach(function(b){
+  b.addEventListener('click',function(){ui.filter=ui.filter===b.dataset.f?null:b.dataset.f;resetLimit();renderList();});
+});
+$('#empty-reset').addEventListener('click',function(){ui.cat='Sve';ui.filter=null;resetLimit();if(!tokens(ui.q).length||!compute().matched.length)setQuery('');else renderList();});
+$('#empty-add').addEventListener('click',function(){openAdd(ui.q.trim());});
+
+/* ---------- views ---------- */
+function setView(v){
+  ui.view=v;
+  $('#products-view').hidden=v!=='products';$('#history-view').hidden=v!=='history';
+  $('#view-products').setAttribute('aria-pressed',String(v==='products'));
+  $('#view-history').setAttribute('aria-pressed',String(v==='history'));
+  if(v==='history')renderHistory();else renderList();
+}
+$('#view-products').addEventListener('click',function(){setView('products');});
+$('#view-history').addEventListener('click',function(){setView('history');});
+
+/* ---------- dialog ---------- */
+var dlg=$('#pdlg'),editingId=null;
+function showDlg(){if(typeof dlg.showModal==='function'){if(!dlg.open)dlg.showModal();}else dlg.setAttribute('open','');}
+function closeDlg(){if(typeof dlg.close==='function'){if(dlg.open)dlg.close();}else dlg.removeAttribute('open');resetDel();}
+function showErr(m){var e=$('#f-err');e.textContent=m;e.hidden=false;}
+function fillCatSelect(sel){
+  var s=$('#f-cat');
+  s.innerHTML=state.cats.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>';}).join('')+'<option value="__new">+ Nova kategorija…</option>';
+  s.value=sel&&state.cats.indexOf(sel)>=0?sel:state.cats[0];
+  $('#f-newcat-wrap').hidden=true;$('#f-newcat').value='';
+}
+$('#f-cat').addEventListener('change',function(){var isNew=this.value==='__new';$('#f-newcat-wrap').hidden=!isNew;if(isNew)$('#f-newcat').focus();});
+function openAdd(prefill){
+  editingId=null;
+  $('#pdlg-title').textContent='Nov proizvod';
+  $('#f-name').value=prefill||'';$('#f-sku').value='';
+  fillCatSelect(ui.cat!=='Sve'?ui.cat:state.cats[0]);
+  $('#f-firma').value='0';$('#f-shop').value='0';
+  $('#qty-fields').hidden=false;$('#edit-extras').hidden=true;$('#del').hidden=true;$('#f-err').hidden=true;
+  $('#save-btn').textContent='Dodaj proizvod';
+  showDlg();$('#f-name').focus();
+}
+function renderEditExtras(p){
+  $('#stock-firma').textContent=p.firma;$('#stock-shop').textContent=p.shop;$('#stock-total').textContent=p.firma+p.shop;
+  var hs=state.history.filter(function(h){return h.pid===p.id;}).slice(-5).reverse();
+  $('#phist').innerHTML=hs.length?hs.map(function(h){return histItemHTML(h,true);}).join(''):'<li class="hempty" style="padding:8px 0;text-align:left">Još nema promena.</li>';
+}
+function openEdit(id){
+  var p=byId(id);if(!p)return;editingId=id;
+  $('#pdlg-title').textContent='Izmena proizvoda';
+  $('#f-name').value=p.name;$('#f-sku').value=p.sku||'';fillCatSelect(p.cat);
+  $('#qty-fields').hidden=true;$('#edit-extras').hidden=false;$('#del').hidden=false;$('#f-err').hidden=true;
+  $('#f-move').value='1';$('#move-msg').hidden=true;
+  renderEditExtras(p);resetDel();
+  $('#save-btn').textContent='Sačuvaj izmene';
+  showDlg();$('#f-name').focus();
+}
+$('#pform').addEventListener('submit',function(e){
+  e.preventDefault();$('#f-err').hidden=true;
+  var name=$('#f-name').value.trim();
+  if(!name){showErr('Upiši naziv proizvoda.');$('#f-name').focus();return;}
+  var cat=$('#f-cat').value;
+  if(cat==='__new'){
+    cat=$('#f-newcat').value.trim();
+    if(!cat){showErr('Upiši naziv nove kategorije.');$('#f-newcat').focus();return;}
+    var ex=state.cats.filter(function(c){return norm(c)===norm(cat);})[0];if(ex)cat=ex;
+  }
+  var sku=$('#f-sku').value.trim();
+  if(sku){var dup=state.products.filter(function(p){return p.sku===sku&&p.id!==editingId;})[0];
+    if(dup){showErr('Šifra '+sku+' je već dodeljena proizvodu „'+dup.name+'“.');$('#f-sku').focus();return;}}
+  if(editingId){
+    var p=byId(editingId);if(!p){closeDlg();return;}
+    snapshot('edit|'+editingId);
+    if(state.cats.indexOf(cat)<0)state.cats.push(cat);
+    p.name=name;p.sku=sku;p.cat=cat;
+    save();closeDlg();
+    if(ui.cat!=='Sve'&&ui.cat!==cat)ui.cat=cat;
+    if(ui.view==='history')renderHistory();
+    reveal(p.id);toast('Sačuvano: '+name,true);
+  }else{
+    var firma=clampInt($('#f-firma').value),shop=clampInt($('#f-shop').value);
+    snapshot('add');
+    if(state.cats.indexOf(cat)<0)state.cats.push(cat);
+    var np={id:'p'+(state.nextId++),name:name,sku:sku,cat:cat,info:'',extra:'',firma:firma,shop:shop};
+    state.products.push(np);
+    state.history.push({t:Date.now(),pid:np.id,name:name,cat:cat,kind:'new',firma:firma,shop:shop,note:''});
+    save();closeDlg();
+    ui.filter=null;ui.cat=cat;setQuery('');
+    if(ui.view!=='products')setView('products');
+    reveal(np.id);toast('Dodato: '+name,true);
+  }
+});
+document.querySelectorAll('[data-move]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var parts=b.dataset.move.split('>'),src=parts[0],dst=parts[1];
+    var p=byId(editingId);if(!p)return;
+    var n=clampInt($('#f-move').value),msg=$('#move-msg');
+    msg.className='msg';
+    if(n<1){msg.textContent='Upiši koliko komada prebacuješ.';msg.classList.add('err');msg.hidden=false;return;}
+    if(n>p[src]){msg.textContent=LOC[src]+' ima samo '+p[src]+' kom.';msg.classList.add('err');msg.hidden=false;return;}
+    snapshot('move|'+p.id);
+    p[src]-=n;p[dst]+=n;
+    state.history.push({t:Date.now(),pid:p.id,name:p.name,cat:p.cat,kind:'move',src:src,dst:dst,n:n,note:''});
+    save();renderEditExtras(p);updateRow(p.id);renderMeta();
+    msg.textContent='Prebačeno '+n+' kom. '+FROM[src]+' '+TO[dst]+'.';msg.classList.add('ok');msg.hidden=false;
+  });
+});
+var delArmed=false,delTimer=null;
+function resetDel(){delArmed=false;clearTimeout(delTimer);var d=$('#del');d.textContent='Obriši proizvod';d.classList.remove('armed');}
+$('#del').addEventListener('click',function(){
+  if(!delArmed){delArmed=true;this.textContent='Klikni ponovo za brisanje';this.classList.add('armed');delTimer=setTimeout(resetDel,4000);return;}
+  resetDel();var p=byId(editingId);if(!p)return;
+  snapshot('del|'+p.id);
+  state.products=state.products.filter(function(x){return x.id!==p.id;});
+  state.history.push({t:Date.now(),pid:p.id,name:p.name,cat:p.cat,kind:'delete',note:''});
+  save();closeDlg();renderAll();toast('Obrisano: '+p.name,true);
+});
+$('#pdlg-x').addEventListener('click',closeDlg);
+$('#cancel-btn').addEventListener('click',closeDlg);
+dlg.addEventListener('close',function(){resetDel();if(ui.view==='history')renderHistory();});
+dlg.addEventListener('click',function(e){if(e.target===dlg)closeDlg();});
+$('#add-btn').addEventListener('click',function(){openAdd('');});
+
+/* ---------- reset demo ---------- */
+var resetArmed=false,resetTimer=null;
+$('#reset-demo').addEventListener('click',function(){
+  var b=this;
+  if(!resetArmed){resetArmed=true;b.textContent='Sigurno? Klikni ponovo';resetTimer=setTimeout(function(){resetArmed=false;b.textContent='Vrati početne podatke';},4000);return;}
+  clearTimeout(resetTimer);resetArmed=false;b.textContent='Vrati početne podatke';
+  loadSeed().then(function(){
+    snapshot('reset');state=seed();save();ui.cat='Sve';ui.filter=null;setQuery('');
+    if(ui.view==='history')renderHistory();
+    toast('Vraćeni su početni demo podaci.',true);
+  }).catch(function(){toast('Početni podaci nisu mogli da se učitaju. Osveži stranicu i probaj ponovo.',false);});
+});
+
+/* ---------- keyboard ---------- */
+document.addEventListener('keydown',function(e){
+  if(dlg.open)return;
+  var tag=(e.target.tagName||'').toLowerCase();
+  var typing=tag==='input'||tag==='textarea'||tag==='select'||e.target.isContentEditable;
+  var k=(e.key||'').toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&k==='k'){e.preventDefault();if(ui.view!=='products')setView('products');qEl.focus();qEl.select();return;}
+  if(!typing&&e.key==='/'){e.preventDefault();if(ui.view!=='products')setView('products');qEl.focus();return;}
+  if(!typing&&(e.ctrlKey||e.metaKey)&&k==='z'&&undo){e.preventDefault();doUndo();}
+});
+
+function boot(){
+  if(state){renderList();return;}
+  $('#empty').hidden=false;
+  $('#empty-title').textContent='Učitavam proizvode…';
+  $('#empty-sub').textContent='Spisak proizvoda sa sajta se učitava.';
+  loadSeed().then(function(){state=seed();save();renderList();}).catch(function(){
+    $('#empty-title').textContent='Proizvodi nisu učitani';
+    $('#empty-sub').textContent='Spisak proizvoda nije stigao. Osveži stranicu da probaš ponovo.';
+  });
+}
+boot();
+})();
+</script>
+</body>
+</html>
