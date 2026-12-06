@@ -186,6 +186,46 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
   .pco{text-align:right;border-bottom:1px solid #000;padding-bottom:4px;margin-bottom:14px;font-size:10px}
 }
 .qprint{display:none}
+
+/* nalog + veza */
+.who{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.who b{color:var(--fg)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 10px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.pill.ok::before{background:var(--good)}
+.pill.wait::before{background:var(--warn)}
+.pill.off::before{background:var(--bad)}
+.linkbtn{border:0;background:transparent;padding:4px 6px;font-size:13px;font-weight:700;color:var(--accent);border-radius:6px}
+.linkbtn:hover{text-decoration:underline}
+
+/* prijava */
+.login{position:fixed;inset:0;z-index:30;background:var(--bg);display:grid;place-items:center;padding:16px;overflow:auto}
+.lcard{width:min(400px,100%);background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px;display:grid;gap:14px;box-shadow:var(--shadow)}
+.lcard .brand h1{font-size:23px}
+.lcard p.sub{margin:0;color:var(--muted);font-size:14px}
+
+/* Shop NS */
+.nsstats{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:6px 0 14px}
+.nsstats>div{background:var(--surface);padding:14px 16px;display:grid;gap:2px;align-content:start;min-width:0}
+.nsstats small{font-size:12.5px;font-weight:700;color:var(--muted)}
+.nsstats b{font-size:21px;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap}
+.nsstats .main{background:var(--accent-soft)}
+.nsstats .main b{font-size:28px;color:var(--accent)}
+.nsstats span{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.nsbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.nsbar .search{flex:1 1 320px}
+.nsbar .search input{height:48px;font-size:16px}
+.nsrow{display:grid;grid-template-columns:minmax(0,1fr) 150px 130px;gap:12px;align-items:center;padding:10px 16px}
+.nsrow+.nsrow{border-top:1px solid var(--line)}
+.nsrow .val{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.nsrow .val small{display:block;font-weight:600;color:var(--muted);font-size:12px}
+.nsrow.pending .qty{text-decoration:underline dotted var(--warn);text-underline-offset:4px}
+.nshead{display:grid;grid-template-columns:minmax(0,1fr) 150px 130px;gap:12px;padding:9px 16px;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);background:var(--surface-2);border-bottom:1px solid var(--line)}
+.nshead .num{text-align:center}.nshead .r{text-align:right}
+.nslog{margin-top:18px}
+.nslog h3{font-size:15px;margin:0 0 8px}
+@media (max-width:900px){.nsstats{grid-template-columns:repeat(2,minmax(0,1fr))}.nsstats .main{grid-column:1/-1}}
+@media (max-width:620px){.nshead{display:none}.nsrow{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}.nsrow .pname{grid-column:1/-1}.nsrow .val{text-align:left}}
 .qty-input{width:100%;min-width:0;border:0;border-inline:1px solid var(--accent);text-align:center;font-size:18px;font-weight:800;background:var(--surface);font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield;padding:0}
 .qty-input::-webkit-inner-spin-button,.qty-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .qty-input:focus{outline:2px solid var(--accent);outline-offset:-2px}
@@ -313,10 +353,16 @@ dialog::backdrop{background:var(--scrim)}
     <div class="top-actions">
       <div class="seg" aria-label="Prikaz">
         <button type="button" id="view-products" aria-pressed="true">Proizvodi</button>
+        <button type="button" id="view-ns" aria-pressed="false" hidden>Shop NS</button>
         <button type="button" id="view-belo" aria-pressed="false">Belo stanje</button>
         <button type="button" id="view-history" aria-pressed="false">Istorija</button>
       </div>
       <button type="button" class="btn primary" id="add-btn">+ Dodaj proizvod</button>
+    </div>
+    <div class="who" id="who" hidden>
+      <span class="pill" id="net-pill">Povezujem…</span>
+      <span>Prijavljen: <b id="who-name"></b></span>
+      <button type="button" class="linkbtn" id="logout-btn">Odjavi se</button>
     </div>
   </header>
 
@@ -354,6 +400,35 @@ dialog::backdrop{background:var(--scrim)}
           <button type="button" class="btn" id="empty-reset" hidden>Prikaži sve proizvode</button>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section id="ns-view" hidden>
+    <div class="nsstats" aria-label="Statistika Shop Novi Sad">
+      <div class="main"><small>Vrednost robe na stanju</small><b id="ns-value">0,00</b><span>dinara, po prodajnim cenama</span></div>
+      <div><small>Komada na stanju</small><b id="ns-pcs">0</b><span id="ns-items">0 artikala</span></div>
+      <div><small>Prodato danas</small><b id="ns-today">0</b><span id="ns-today-v">0,00 din.</span></div>
+      <div><small>Prodato ovog meseca</small><b id="ns-month">0</b><span id="ns-month-v">0,00 din.</span></div>
+    </div>
+    <div class="nsbar">
+      <label class="search" for="ns-q">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="ns-q" type="search" autocomplete="off" spellcheck="false" placeholder="Traži u Shop Novi Sad po nazivu ili šifri" aria-label="Pretraga Shop Novi Sad">
+      </label>
+      <button type="button" class="btn primary" id="ns-add">+ Dodaj artikal</button>
+    </div>
+    <p class="hint" id="ns-hint">Kad prodaš komad, klikni <b>−</b>. Kad stigne roba, <b>+</b> ili klikni na broj i upiši tačno stanje. Prodato se računa samo od klikova na <b>−</b>.</p>
+    <div class="list">
+      <div class="nshead" aria-hidden="true"><span>Artikal</span><span class="num">Na stanju</span><span class="r">Vrednost</span></div>
+      <div id="ns-rows"></div>
+      <div class="empty" id="ns-empty" hidden>
+        <p class="empty-title" id="ns-empty-title"></p>
+        <p class="empty-sub" id="ns-empty-sub"></p>
+      </div>
+    </div>
+    <div class="nslog">
+      <h3>Poslednje promene u Shop Novi Sad</h3>
+      <ol class="hist" id="ns-log"></ol>
     </div>
   </section>
 
@@ -420,6 +495,7 @@ dialog::backdrop{background:var(--scrim)}
       <label class="field" for="f-sku"><span>Šifra sa kase</span><input id="f-sku" type="text" inputmode="numeric" autocomplete="off" placeholder="npr. 10105"></label>
       <label class="field" for="f-cat"><span>Brend / kategorija</span><select id="f-cat"></select></label>
     </div>
+    <label class="field" for="f-price"><span>Prodajna cena (din.)</span><input id="f-price" type="text" inputmode="decimal" autocomplete="off" placeholder="npr. 1.200,00"></label>
     <label class="field" for="f-newcat" id="f-newcat-wrap" hidden><span>Naziv nove kategorije</span><input id="f-newcat" type="text" autocomplete="off" placeholder="npr. Nalepnice"></label>
     <div class="two" id="qty-fields"></div>
     <div id="edit-extras" hidden>
@@ -478,10 +554,55 @@ dialog::backdrop{background:var(--scrim)}
   </form>
 </dialog>
 
+<dialog id="nsdlg" aria-labelledby="nsdlg-title">
+  <form class="dform" id="nsform" novalidate>
+    <div class="dhead">
+      <h2 id="nsdlg-title">Nov artikal u Shop NS</h2>
+      <button type="button" class="xbtn" id="nsdlg-x" aria-label="Zatvori">×</button>
+    </div>
+    <label class="field" for="ns-f-name"><span>Naziv artikla</span><input id="ns-f-name" type="text" autocomplete="off" placeholder="npr. Gel lak 101, 8 ml"></label>
+    <div class="two">
+      <label class="field" for="ns-f-sku"><span>Šifra</span><input id="ns-f-sku" type="text" autocomplete="off"></label>
+      <label class="field" for="ns-f-cat"><span>Brend / kategorija</span><input id="ns-f-cat" type="text" autocomplete="off" list="ns-cats" placeholder="npr. Patrisa"></label>
+    </div>
+    <datalist id="ns-cats"></datalist>
+    <div class="two">
+      <label class="field" for="ns-f-price"><span>Prodajna cena (din.)</span><input id="ns-f-price" type="text" inputmode="decimal" autocomplete="off" placeholder="npr. 1.200,00"></label>
+      <label class="field" for="ns-f-qty" id="ns-f-qty-wrap"><span>Količina (kom.)</span><input id="ns-f-qty" type="number" min="0" step="1" inputmode="numeric"></label>
+    </div>
+    <p class="msg" id="ns-f-note" hidden></p>
+    <p class="msg err" id="ns-f-err" hidden></p>
+    <div class="dactions">
+      <button type="button" class="btn danger" id="ns-del" hidden>Obriši artikal</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" id="ns-cancel">Zatvori</button>
+      <button type="submit" class="btn primary" id="ns-save">Dodaj artikal</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="login" id="login" hidden>
+  <form class="lcard" id="lform" novalidate>
+    <div class="brand">
+      <div class="mark-logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="9" y="1.8" width="6" height="7" rx="1.5" fill="currentColor"/><rect x="5" y="9.2" width="14" height="12.8" rx="3.6" fill="currentColor" fill-opacity=".3" stroke="currentColor" stroke-width="1.6"/></svg>
+      </div>
+      <div><h1>Stasa Magacin</h1></div>
+    </div>
+    <p class="sub">Prijavi se svojim nalogom. Za prvu prijavu treba internet, posle program radi i bez njega.</p>
+    <label class="field" for="l-email"><span>E-mail</span><input id="l-email" type="email" autocomplete="username" spellcheck="false"></label>
+    <label class="field" for="l-pass"><span>Lozinka</span><input id="l-pass" type="password" autocomplete="current-password"></label>
+    <p class="msg err" id="l-err" hidden></p>
+    <button type="submit" class="btn primary" id="l-btn">Prijavi se</button>
+  </form>
+</div>
+
 <script type="application/json" id="seed-belo">[["021","Lamps",42,1818.909285,2669.98081],["038","Apron",7,618.064285,1000],["189","Držač za ruke Anatomic",5,1801.406,5000],["193","Dust collector- podni aspirator",4,17567.8525,18075.7654],["187","Električna turpija",10,25920,32000],["006","Gel 100",103,1488.403786,7500],["009","Gel 12",173,496.325144,1500],["013","Gel 15",125,691.72496,1458.333333],["035","Gel 150",29,1112.518965,3000],["002","Gel 16",173,495.169306,2000],["008","Gel 18",168,607.356547,2450],["037","Gel 250",9,2225.037777,4300],["003","Gel 30",136,878.278823,2458.333333],["190","Gel 300",13,4030.644615,4250],["005","Gel 5",80,426.048375,1541.666667],["007","Gel 50",175,1196.7852,3333.333333],["001","Gel 8",127,437.923149,833.333333],["034","Gel Brush",81,185.419753,1000],["191","Massage bed -Električni Kozmetički / Spa Ležaj Sa 3 Motora – Profesionalni Model",2,71270.705,56105.2978],["186","Mini marathon-mašinica",3,16800,29000],["031","Nail Gell",54,602.665,3500],["032","Palette coloure",16,883.28,900],["024","Scissors",3,296.053333,2800]]</script>
 <script type="application/json" id="seed-history">[{"m":3070,"i":557,"kind":"adjust","loc":"shop","from":7,"to":6,"note":"Prodaja"},{"m":2990,"i":969,"kind":"adjust","loc":"shop","from":7,"to":6,"note":"Prodaja"},{"m":1720,"i":526,"kind":"adjust","loc":"firma","from":3,"to":15,"note":"Prijem robe"},{"m":1560,"i":757,"kind":"adjust","loc":"shop","from":7,"to":5,"note":"Prodaja"},{"m":130,"i":482,"kind":"move","src":"firma","dst":"shop","n":4,"note":""},{"m":70,"i":1305,"kind":"adjust","loc":"firma","from":4,"to":24,"note":"Prijem robe"},{"m":25,"i":1236,"kind":"adjust","loc":"shop","from":12,"to":11,"note":"Prodaja"}]</script>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-msg"></span><button type="button" id="toast-undo">Poništi</button></div>
 
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
 <script>
 (function(){
 'use strict';
@@ -661,7 +782,7 @@ function rowHTML(p,toks){
   return '<div class="row" data-id="'+p.id+'">'+
     '<button type="button" class="pname" data-act="open" title="Otvori izmene">'+
       '<span class="nm">'+highlight(p.name,toks)+'</span>'+
-      '<span class="meta"><span class="chip">'+esc(p.cat)+'</span>'+(p.info?'<span class="info">'+highlight(p.info,toks)+'</span>':'')+(p.sku?'<span class="sku">šifra '+highlight(p.sku,toks)+'</span>':'')+'</span>'+
+      '<span class="meta"><span class="chip">'+esc(p.cat)+'</span>'+(p.info?'<span class="info">'+highlight(p.info,toks)+'</span>':'')+(p.sku?'<span class="sku">šifra '+highlight(p.sku,toks)+'</span>':'')+(p.price?'<span class="info">'+money(p.price)+' din.</span>':'')+'</span>'+
     '</button>'+LOCS.map(function(l){return cellHTML(p,l);}).join('')+'</div>';
 }
 function renderMeta(c){
@@ -779,10 +900,14 @@ function flash(id){
 }
 
 /* ---------- undo + toast ---------- */
-function snapshot(key,extra){undo=Object.assign({snap:JSON.stringify(state),key:key,at:Date.now()},extra||{});}
+function snapshot(key,extra){nsUndo=null;undo=Object.assign({snap:JSON.stringify(state),key:key,at:Date.now()},extra||{});}
 function doUndo(){
+  if(!undo&&nsUndo){var nu=nsUndo;nsUndo=null;nsUndoOp(nu);renderNS();toast('Vraćeno na prethodno stanje.',false);return;}
   if(!undo)return;
-  state=JSON.parse(undo.snap);undo=null;save();renderAll();
+  var cl=undo.cloud||[];
+  state=JSON.parse(undo.snap);undo=null;
+  cl.slice().reverse().forEach(nsUndoOp);
+  save();renderAll();
   toast('Vraćeno na prethodno stanje.',false);
 }
 var toastEl=$('#toast'),toastTimer=null;
@@ -806,6 +931,7 @@ function setQty(id,loc,val,kind,focusAct){
   if(coalesce){last.to=val;last.t=Date.now();if(last.to===last.from)state.history.pop();}
   else state.history.push({t:Date.now(),pid:id,name:p.name,cat:p.cat,kind:kind,loc:loc,from:from,to:val,note:kind==='set'?'Upisano ručno':''});
   undo.at=Date.now();
+  if(loc==='shopns'){var cu=nsFromProduct(p,from,val,kind==='set'?'set':'adjust');if(cu){(undo.cloud=undo.cloud||[]).push(cu);}}
   save();updateRow(id,loc,focusAct);renderMeta();
   if(ui.view==='history')renderHistory();
   toast(p.name+' · '+LOC[loc]+' '+undo.from+' → '+val,true);
@@ -1003,14 +1129,16 @@ if(DESK&&DESK.savePdf){
 /* ---------- views ---------- */
 function setView(v){
   ui.view=v;
-  $('#products-view').hidden=v!=='products';$('#history-view').hidden=v!=='history';$('#belo-view').hidden=v!=='belo';
+  $('#products-view').hidden=v!=='products';$('#history-view').hidden=v!=='history';$('#belo-view').hidden=v!=='belo';$('#ns-view').hidden=v!=='ns';
+  $('#view-ns').setAttribute('aria-pressed',String(v==='ns'));
   $('#view-products').setAttribute('aria-pressed',String(v==='products'));
   $('#view-history').setAttribute('aria-pressed',String(v==='history'));
   $('#view-belo').setAttribute('aria-pressed',String(v==='belo'));
-  $('#add-btn').hidden=v==='belo';
-  if(v==='history')renderHistory();else if(v==='belo')renderBelo();else renderList();
+  $('#add-btn').hidden=v==='belo'||v==='ns'||NS.role==='ns';
+  if(v==='history')renderHistory();else if(v==='belo')renderBelo();else if(v==='ns')renderNS();else renderList();
 }
 $('#view-belo').addEventListener('click',function(){setView('belo');});
+$('#view-ns').addEventListener('click',function(){setView('ns');});
 $('#view-products').addEventListener('click',function(){setView('products');});
 $('#view-history').addEventListener('click',function(){setView('history');});
 
@@ -1029,7 +1157,7 @@ $('#f-cat').addEventListener('change',function(){var isNew=this.value==='__new';
 function openAdd(prefill){
   editingId=null;
   $('#pdlg-title').textContent='Nov proizvod';
-  $('#f-name').value=prefill||'';$('#f-sku').value='';
+  $('#f-name').value=prefill||'';$('#f-sku').value='';$('#f-price').value='';
   fillCatSelect(ui.cat!=='Sve'?ui.cat:state.cats[0]);
   $('#qty-fields').innerHTML=LOCS.map(function(l){return '<label class="field" for="f-q-'+l+'"><span>'+LOC[l]+'</span><input id="f-q-'+l+'" type="number" min="0" step="1" inputmode="numeric" value="0"></label>';}).join('');
   $('#qty-fields').hidden=false;$('#edit-extras').hidden=true;$('#del').hidden=true;$('#f-err').hidden=true;
@@ -1045,7 +1173,7 @@ function renderEditExtras(p){
 function openEdit(id){
   var p=byId(id);if(!p)return;editingId=id;
   $('#pdlg-title').textContent='Izmena proizvoda';
-  $('#f-name').value=p.name;$('#f-sku').value=p.sku||'';fillCatSelect(p.cat);
+  $('#f-name').value=p.name;$('#f-sku').value=p.sku||'';$('#f-price').value=p.price?money(p.price):'';fillCatSelect(p.cat);
   $('#qty-fields').hidden=true;$('#edit-extras').hidden=false;$('#del').hidden=false;$('#f-err').hidden=true;
   $('#f-move').value='1';$('#move-msg').hidden=true;
   renderEditExtras(p);resetDel();
@@ -1063,13 +1191,16 @@ $('#pform').addEventListener('submit',function(e){
     var ex=state.cats.filter(function(c){return norm(c)===norm(cat);})[0];if(ex)cat=ex;
   }
   var sku=$('#f-sku').value.trim();
+  var pv=$('#f-price').value.trim(),price=pv?parseMoney(pv):0;
+  if(!Number.isFinite(price)){showErr('Cena nije dobro upisana, npr. 1.200,00.');$('#f-price').focus();return;}
   if(sku){var dup=state.products.filter(function(p){return p.sku===sku&&p.id!==editingId;})[0];
     if(dup){showErr('Šifra '+sku+' je već dodeljena proizvodu „'+dup.name+'“.');$('#f-sku').focus();return;}}
   if(editingId){
     var p=byId(editingId);if(!p){closeDlg();return;}
     snapshot('edit|'+editingId);
     if(state.cats.indexOf(cat)<0)state.cats.push(cat);
-    p.name=name;p.sku=sku;p.cat=cat;
+    p.name=name;p.sku=sku;p.cat=cat;var priceChanged=(p.price||0)!==price;p.price=price;
+    if(priceChanged)nsProductPrice(p);
     save();closeDlg();
     if(ui.cat!=='Sve'&&ui.cat!==cat)ui.cat=cat;
     if(ui.view==='history')renderHistory();
@@ -1078,9 +1209,10 @@ $('#pform').addEventListener('submit',function(e){
     var q={};LOCS.forEach(function(l){q[l]=clampInt($('#f-q-'+l).value);});
     snapshot('add');
     if(state.cats.indexOf(cat)<0)state.cats.push(cat);
-    var np={id:'p'+(state.nextId++),name:name,sku:sku,cat:cat,info:'',extra:''};LOCS.forEach(function(l){np[l]=q[l];});if(q.shopns>0)np.ns=true;
+    var np={id:'p'+(state.nextId++),name:name,sku:sku,cat:cat,info:'',extra:'',price:price};LOCS.forEach(function(l){np[l]=q[l];});if(q.shopns>0)np.ns=true;
     state.products.push(np);
     state.history.push({t:Date.now(),pid:np.id,name:name,cat:cat,kind:'new',q:q,note:''});
+    if(q.shopns>0){var cu=nsFromProduct(np,0,q.shopns,'move_in','Nov proizvod');if(cu)undo.cloud=[cu];}
     save();closeDlg();
     ui.filter=null;ui.cat=cat;setQuery('');
     if(ui.view!=='products')setView('products');
@@ -1100,7 +1232,11 @@ $('#move-btn').addEventListener('click',function(){
     if(n<1){msg.textContent='Upiši koliko komada prebacuješ.';msg.classList.add('err');msg.hidden=false;return;}
     if(n>p[src]){msg.textContent=LOC[src]+' ima samo '+p[src]+' kom.';msg.classList.add('err');msg.hidden=false;return;}
     snapshot('move|'+p.id);
+    var nsFrom=p.shopns,cu=null;
     p[src]-=n;p[dst]+=n;if(dst==='shopns')p.ns=true;
+    if(dst==='shopns')cu=nsFromProduct(p,nsFrom,nsFrom+n,'move_in',FROM[src].replace(/^iz /,'Iz '));
+    if(src==='shopns')cu=nsFromProduct(p,nsFrom,nsFrom-n,'move_out',TO[dst].replace(/^u /,'U '));
+    if(cu)undo.cloud=[cu];
     state.history.push({t:Date.now(),pid:p.id,name:p.name,cat:p.cat,kind:'move',src:src,dst:dst,n:n,note:''});
     save();renderEditExtras(p);updateRow(p.id);renderMeta();
     msg.textContent='Prebačeno '+n+' kom. '+FROM[src]+' '+TO[dst]+'.';msg.classList.add('ok');msg.hidden=false;
@@ -1137,13 +1273,14 @@ $('#reset-demo').addEventListener('click',function(){
 
 /* ---------- keyboard ---------- */
 document.addEventListener('keydown',function(e){
-  if(dlg.open||$('#bdlg').open)return;
+  if(dlg.open||$('#bdlg').open||$('#nsdlg').open||!$('#login').hidden)return;
+  if(NS.role==='ns'&&(((e.ctrlKey||e.metaKey)&&(e.key||'').toLowerCase()==='k')||(e.key==='/'&&!/input|textarea|select/i.test(e.target.tagName||'')))){e.preventDefault();$('#ns-q').focus();$('#ns-q').select();return;}
   var tag=(e.target.tagName||'').toLowerCase();
   var typing=tag==='input'||tag==='textarea'||tag==='select'||e.target.isContentEditable;
   var k=(e.key||'').toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='k'){e.preventDefault();if(ui.view!=='products')setView('products');qEl.focus();qEl.select();return;}
   if(!typing&&e.key==='/'){e.preventDefault();if(ui.view!=='products')setView('products');qEl.focus();return;}
-  if(!typing&&(e.ctrlKey||e.metaKey)&&k==='z'&&undo){e.preventDefault();doUndo();}
+  if(!typing&&(e.ctrlKey||e.metaKey)&&k==='z'&&(undo||nsUndo)){e.preventDefault();doUndo();}
 });
 
 /* ---------- Windows program ---------- */
@@ -1172,16 +1309,393 @@ if(DESK){
   });
 }
 
-function boot(){
+/* ---------- Shop Novi Sad: zajednička baza (Supabase) ----------
+   Staša (admin) vidi sve; Danijela (ns) vidi samo Shop NS. Svaka promena ide kao "operacija"
+   sa svojim id-jem: prvo se odmah vidi u programu, pa se šalje bazi. Bez interneta čeka u redu
+   i šalje se kad se veza vrati; baza istu operaciju nikad ne upiše dvaput. */
+var CFG=window.STASA_CLOUD||null;
+var NS={on:false,role:null,uid:null,name:'',client:null,items:[],log:[],pending:[],sending:false,online:true,loaded:false,channel:null,q:''};
+function uuid(){return (crypto.randomUUID&&crypto.randomUUID())||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);});}
+function nsKey(){return 'stasa-ns-cache-'+NS.uid;}
+function nsPersist(){try{localStorage.setItem(nsKey(),JSON.stringify({items:NS.items,log:NS.log,pending:NS.pending}));}catch(e){}}
+function nsRestore(){try{var c=JSON.parse(localStorage.getItem(nsKey())||'null');if(c){NS.items=c.items||[];NS.log=c.log||[];NS.pending=c.pending||[];}}catch(e){}}
+function nsItem(id){for(var i=0;i<NS.items.length;i++)if(NS.items[i].id===id)return NS.items[i];return null;}
+function nsByRef(ref){for(var i=0;i<NS.items.length;i++)if(NS.items[i].product_ref===ref)return NS.items[i];return null;}
+function nsPendingFor(id){return NS.pending.some(function(o){return o.item===id;});}
+function num(v){var n=Number(v);return Number.isFinite(n)?n:0;}
+
+/* --- status veze --- */
+function nsPill(){
+  var el=$('#net-pill');if(!el)return;
+  var n=NS.pending.length;
+  el.className='pill '+(!NS.online?'off':(n?'wait':'ok'));
+  el.textContent=!NS.online?(n?'Nema interneta · '+n+' '+plural(n,'promena čeka','promene čekaju','promena čeka'):'Nema interneta'):(n?'Šaljem '+n+' '+plural(n,'promenu','promene','promena')+'…':'Sačuvano na serveru');
+  el.title=!NS.online?'Promene su sačuvane na ovom računaru i biće poslate kad se veza vrati.':'';
+}
+
+/* --- operacije: lokalno odmah, pa na server --- */
+function nsApply(op){
+  var it=nsItem(op.item);
+  if(op.t==='save'){
+    if(!it){it={id:op.item,product_ref:op.ref||null,name:op.name,sku:op.sku||'',cat:op.cat||'',qty:Math.max(0,op.qty|0),price:op.price||0};NS.items.push(it);}
+    else{it.name=op.name;it.sku=op.sku||'';it.cat=op.cat||'';if(NS.role==='admin')it.price=op.price||0;}
+  }else if(!it){return;}
+  else if(op.t==='adjust'){it.qty=Math.max(0,it.qty+op.delta);}
+  else if(op.t==='set'){it.qty=Math.max(0,op.qty);}
+  else if(op.t==='delete'){NS.items=NS.items.filter(function(x){return x.id!==op.item;});}
+  if(op.t==='adjust'&&op.kind==='adjust'&&op.delta<0&&it){
+    // da se "prodato" vidi odmah, pre nego što server potvrdi
+    NS.log.unshift({at:new Date().toISOString(),item_id:it.id,name:it.name,kind:'adjust',qty_from:it.qty-op.delta,qty_to:it.qty,price:it.price,note:op.note||'',by_name:NS.name,local:true});
+  }
+}
+function nsDo(op){
+  op.id=uuid();
+  nsApply(op);NS.pending.push(op);nsPersist();nsPill();nsChanged();nsFlush();
+  return op;
+}
+function nsCall(op){
+  var c=NS.client;
+  if(op.t==='adjust')return c.rpc('ns_adjust',{p_item:op.item,p_delta:op.delta,p_op:op.id,p_kind:op.kind||'adjust',p_note:op.note||''});
+  if(op.t==='set')return c.rpc('ns_set',{p_item:op.item,p_qty:op.qty,p_op:op.id,p_note:op.note||''});
+  if(op.t==='save')return c.rpc('ns_save_item',{p_id:op.item,p_product_ref:op.ref||null,p_name:op.name,p_sku:op.sku||'',p_cat:op.cat||'',p_price:op.price||0,p_qty:op.qty|0,p_op:op.id});
+  if(op.t==='delete')return c.rpc('ns_delete_item',{p_id:op.item,p_op:op.id});
+  return Promise.resolve({error:null});
+}
+function isNetErr(err){
+  if(!err)return false;var m=String(err.message||err)+' '+String(err.details||'');
+  return /fetch|network|Failed to|timeout|ENOTFOUND|ECONN|offline/i.test(m)||err.status===0||err.code==='';
+}
+var flushTimer=null;
+function nsFlush(){
+  if(NS.sending||!NS.client)return;
+  if(!NS.pending.length){return;}
+  NS.sending=true;
+  var op=NS.pending[0];
+  nsCall(op).then(function(r){
+    NS.sending=false;
+    if(r.error){
+      if(isNetErr(r.error)){NS.online=false;nsPill();clearTimeout(flushTimer);flushTimer=setTimeout(nsFlush,15000);return;}
+      // server je odbio (npr. nema dozvolu): baci operaciju i učitaj pravo stanje
+      NS.pending.shift();nsPersist();
+      toast('Promena nije prihvaćena: '+(r.error.message||'greška na serveru'),false);
+      nsRefresh();return;
+    }
+    NS.online=true;NS.pending.shift();nsPersist();nsPill();
+    if(NS.pending.length)nsFlush();else nsRefresh();
+  },function(){NS.sending=false;NS.online=false;nsPill();clearTimeout(flushTimer);flushTimer=setTimeout(nsFlush,15000);});
+}
+window.addEventListener('online',function(){NS.online=true;nsPill();nsFlush();nsRefresh();});
+window.addEventListener('offline',function(){NS.online=false;nsPill();});
+
+/* --- učitavanje sa servera --- */
+var refreshing=false,refreshAgain=false;
+function monthStart(){var d=new Date();return new Date(d.getFullYear(),d.getMonth(),1).toISOString();}
+function nsRefresh(){
+  if(!NS.client)return;
+  if(refreshing){refreshAgain=true;return;}
+  if(NS.pending.length){nsFlush();return;} // prvo pošalji svoje, pa učitaj
+  refreshing=true;
+  Promise.all([
+    NS.client.from('ns_items').select('id,product_ref,name,sku,cat,qty,price').order('name'),
+    NS.client.from('ns_log').select('at,item_id,name,kind,qty_from,qty_to,price,note,by_name').gte('at',monthStart()).order('at',{ascending:false}).limit(3000)
+  ]).then(function(rs){
+    refreshing=false;
+    if(rs[0].error||rs[1].error){var e=rs[0].error||rs[1].error;if(isNetErr(e)){NS.online=false;nsPill();}else toast('Shop NS nije učitan: '+e.message,false);}
+    else if(!NS.pending.length){
+      NS.online=true;NS.loaded=true;
+      NS.items=rs[0].data.map(function(x){x.price=num(x.price);return x;});
+      NS.log=rs[1].data.map(function(x){x.price=num(x.price);return x;});
+      nsPersist();nsPill();nsChanged();
+    }
+    if(refreshAgain){refreshAgain=false;nsRefresh();}
+  },function(){refreshing=false;NS.online=false;nsPill();});
+}
+var rtTimer=null;
+function nsSubscribe(){
+  if(NS.channel)return;
+  NS.channel=NS.client.channel('ns-live')
+    .on('postgres_changes',{event:'*',schema:'public',table:'ns_items'},function(){clearTimeout(rtTimer);rtTimer=setTimeout(nsRefresh,400);})
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'ns_log'},function(){clearTimeout(rtTimer);rtTimer=setTimeout(nsRefresh,400);})
+    .subscribe(function(st){if(st==='SUBSCRIBED'){nsRefresh();}});
+}
+setInterval(function(){if(NS.on&&!NS.sending){if(NS.pending.length)nsFlush();else nsRefresh();}},120000);
+
+/* --- statistika --- */
+function nsStats(){
+  var value=0,pcs=0,cnt=0;
+  NS.items.forEach(function(it){value+=it.qty*it.price;pcs+=it.qty;if(it.qty>0)cnt++;});
+  var d=new Date(),day0=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(),m0=new Date(d.getFullYear(),d.getMonth(),1).getTime();
+  var st={value:value,pcs:pcs,cnt:cnt,dayN:0,dayV:0,monN:0,monV:0};
+  NS.log.forEach(function(h){
+    if(h.kind!=='adjust'||h.qty_from==null||h.qty_to===h.qty_from)return;
+    // prodato = klik na −; poništena prodaja (+ sa napomenom Poništeno) se oduzima, ostala + se ne broje
+    var n=h.qty_from-h.qty_to;
+    if(h.note==='Poništeno'){if(n>0)return;}else if(n<0)return;
+    var t=new Date(h.at).getTime(),v=n*num(h.price);
+    if(t>=m0){st.monN+=n;st.monV+=v;}
+    if(t>=day0){st.dayN+=n;st.dayV+=v;}
+  });
+  return st;
+}
+
+/* --- ekran Shop NS --- */
+function nsRowHTML(it,toks){
+  var lv=it.qty===0?'out':(it.qty<=LOW?'low':'ok'),pend=nsPendingFor(it.id);
+  return '<div class="nsrow'+(pend?' pending':'')+'" data-id="'+esc(it.id)+'">'+
+    '<button type="button" class="pname" data-act="nsopen" title="Otvori artikal">'+
+      '<span class="nm">'+highlight(it.name,toks)+'</span>'+
+      '<span class="meta">'+(it.cat?'<span class="chip">'+esc(it.cat)+'</span>':'')+(it.sku?'<span class="sku">šifra '+highlight(it.sku,toks)+'</span>':'')+'<span class="info">'+money(it.price)+' din.</span></span>'+
+    '</button>'+
+    '<div class="cell"><div class="stepper lv-'+lv+'">'+
+      '<button type="button" class="sbtn" data-act="nsdec" aria-label="Prodat 1 komad: '+esc(it.name)+'"'+(it.qty===0?' disabled':'')+'>−</button>'+
+      '<button type="button" class="qty" data-act="nsedit" aria-label="Na stanju '+it.qty+' kom. Klikni da upišeš tačnu količinu" title="Klikni da upišeš tačnu količinu">'+it.qty+'</button>'+
+      '<button type="button" class="sbtn" data-act="nsinc" aria-label="Dodaj 1 komad: '+esc(it.name)+'">+</button>'+
+    '</div></div>'+
+    '<div class="val">'+money(it.qty*it.price)+'<small>din.</small></div></div>';
+}
+function nsLogHTML(h){
+  var what='',delta='';
+  if(h.kind==='adjust'||h.kind==='set'||h.kind==='move_in'||h.kind==='move_out'){
+    var d=(h.qty_to|0)-(h.qty_from|0);
+    var lbl=h.kind==='move_in'?'Stiglo iz magacina':(h.kind==='move_out'?'Vraćeno u magacin':(h.kind==='set'?'Upisano stanje':(d<0?'Prodato':'Dodato')));
+    what='<span class="loc">'+lbl+'</span><span class="fromto">'+h.qty_from+' → <b>'+h.qty_to+'</b></span>';
+    delta='<span class="delta '+(d>0?'up':(d<0?'down':'move'))+'">'+(d>0?'+':(d<0?'−':''))+Math.abs(d)+'</span>';
+  }else if(h.kind==='new'){what='<span class="loc">Nov artikal</span><span class="fromto">'+(h.qty_to|0)+' kom</span>';}
+  else if(h.kind==='price'){what='<span class="loc">Nova cena</span><span class="fromto">'+money(num(h.price))+' din.</span>';}
+  else if(h.kind==='edit'){what='<span class="loc">Izmenjen artikal</span>';}
+  else if(h.kind==='delete'){what='<span class="loc">Artikal obrisan</span>';}
+  return '<li class="hitem"><time datetime="'+esc(h.at)+'">'+fmtTime(new Date(h.at).getTime())+'</time>'+
+    '<span class="hprod"><span class="nm">'+esc(h.name)+'</span><span class="sku">'+esc(h.by_name||'')+(h.local?' · čeka slanje':'')+'</span></span>'+
+    '<span class="hwhat">'+what+(h.note&&h.kind!=='price'?'<span class="note">'+esc(h.note)+'</span>':'')+'</span>'+delta+'</li>';
+}
+function renderNS(){
+  var st=nsStats();
+  $('#ns-value').textContent=money(st.value);
+  $('#ns-pcs').textContent=fmtN(st.pcs);
+  $('#ns-items').textContent=st.cnt+' '+plural(st.cnt,'artikal','artikla','artikala')+' na stanju';
+  $('#ns-today').textContent=fmtN(st.dayN)+' kom';$('#ns-today-v').textContent=money(st.dayV)+' din.';
+  $('#ns-month').textContent=fmtN(st.monN)+' kom';$('#ns-month-v').textContent=money(st.monV)+' din.';
+  var toks=tokens(NS.q);
+  var list=NS.items.filter(function(it){return scoreProduct({name:it.name,cat:it.cat,sku:it.sku,info:'',extra:''},toks)>0;})
+    .sort(function(a,b){return a.name.localeCompare(b.name,'sr',{numeric:true,sensitivity:'base'});});
+  $('#ns-rows').innerHTML=list.map(function(it){return nsRowHTML(it,toks);}).join('');
+  var empty=$('#ns-empty');empty.hidden=list.length>0;
+  if(!list.length){
+    if(!NS.items.length){
+      $('#ns-empty-title').textContent=NS.loaded||NS.online?'Shop Novi Sad je još prazan':'Učitavam Shop Novi Sad…';
+      $('#ns-empty-sub').textContent=NS.role==='admin'?'Prebaci robu iz Magacina (klik na proizvod, pa Prebaci u Shop Novi Sad) ili dodaj artikal.':'Kad Staša pošalje robu, artikli će se pojaviti ovde. Možeš i sama da dodaš artikal.';
+    }else{$('#ns-empty-title').textContent='Nema artikla za „'+NS.q.trim()+'“';$('#ns-empty-sub').textContent='Proveri naziv ili šifru.';}
+  }
+  var logs=NS.log.slice(0,40);
+  $('#ns-log').innerHTML=logs.length?logs.map(nsLogHTML).join(''):'<li class="hempty">Još nema promena.</li>';
+  var cats={};NS.items.forEach(function(it){if(it.cat)cats[it.cat]=1;});if(state)state.cats.forEach(function(c){cats[c]=1;});
+  $('#ns-cats').innerHTML=Object.keys(cats).map(function(c){return '<option value="'+esc(c)+'">';}).join('');
+}
+/* Kod Staše kolona Shop Novi Sad u listi proizvoda prati bazu. */
+function nsMirror(){
+  if(NS.role!=='admin'||!state)return false;
+  var changed=false,by={};NS.items.forEach(function(it){if(it.product_ref)by[it.product_ref]=it;});
+  state.products.forEach(function(p){
+    var it=by[p.id],q=it?it.qty:0,on=!!it;
+    if(p.shopns!==q||!!p.ns!==on){p.shopns=q;p.ns=on;changed=true;}
+  });
+  if(changed)save();
+  return changed;
+}
+function nsChanged(){
+  if(ui.view==='ns')renderNS();
+  if(nsMirror()&&ui.view==='products')renderList();
+}
+$('#ns-q').addEventListener('input',function(){NS.q=this.value;renderNS();});
+$('#ns-q').addEventListener('keydown',function(e){if(e.key==='Escape'&&this.value){e.preventDefault();this.value='';NS.q='';renderNS();}});
+
+var nsUndo=null;
+function nsToast(msg,inverse){nsUndo=inverse||null;undo=null;toast(msg,false);if(inverse){$('#toast-undo').hidden=false;}}
+function nsSetQty(it,val,kind,focus){
+  val=Math.max(0,Math.round(val));var from=it.qty;if(val===from){renderNS();return;}
+  if(kind==='set')nsDo({t:'set',item:it.id,qty:val,note:'Upisano ručno'});
+  else nsDo({t:'adjust',item:it.id,delta:val-from,kind:'adjust'});
+  renderNS();
+  if(focus){var r=$('#ns-rows').querySelector('.nsrow[data-id="'+CSS.escape(it.id)+'"] [data-act="'+focus+'"]');if(r&&!r.disabled)r.focus();else{var q=$('#ns-rows').querySelector('.nsrow[data-id="'+CSS.escape(it.id)+'"] .qty');if(q)q.focus();}}
+  nsToast(it.name+' · Shop NS '+from+' → '+val,{item:it.id,kind:kind,from:from,delta:val-from});
+}
+$('#ns-rows').addEventListener('click',function(e){
+  var b=e.target.closest('[data-act]');if(!b)return;var row=b.closest('.nsrow');if(!row)return;var it=nsItem(row.dataset.id);if(!it)return;
+  switch(b.dataset.act){
+    case 'nsinc':nsSetQty(it,it.qty+1,'adjust','nsinc');break;
+    case 'nsdec':if(it.qty>0)nsSetQty(it,it.qty-1,'adjust','nsdec');break;
+    case 'nsopen':openNsItem(it.id);break;
+    case 'nsedit':
+      var inp=document.createElement('input');inp.type='number';inp.min='0';inp.step='1';inp.inputMode='numeric';inp.className='qty-input';inp.value=it.qty;inp.setAttribute('aria-label','Nova količina');
+      b.replaceWith(inp);inp.focus();inp.select();var done=false;
+      var fin=function(commit,key){if(done)return;done=true;var v=parseInt(inp.value,10);if(commit&&Number.isFinite(v)&&v>=0)nsSetQty(it,v,'set',key?'nsedit':null);else renderNS();};
+      inp.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();fin(true,true);}else if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();fin(false,true);}});
+      inp.addEventListener('blur',function(){fin(true,false);});
+      break;
+  }
+});
+
+/* --- dijalog artikla u Shop NS --- */
+var nsdlg=$('#nsdlg'),nsEditing=null,nsDelArmed=false,nsDelTimer=null;
+function nsResetDel(){nsDelArmed=false;clearTimeout(nsDelTimer);var d=$('#ns-del');d.textContent='Obriši artikal';d.classList.remove('armed');}
+function openNsItem(id){
+  var it=id?nsItem(id):null;nsEditing=it?it.id:null;
+  $('#nsdlg-title').textContent=it?'Artikal u Shop NS':'Nov artikal u Shop NS';
+  $('#ns-f-name').value=it?it.name:'';$('#ns-f-sku').value=it?it.sku:'';$('#ns-f-cat').value=it?it.cat:'';
+  $('#ns-f-price').value=it?money(it.price):'';$('#ns-f-qty').value='0';
+  $('#ns-f-qty-wrap').hidden=!!it;
+  var lockPrice=!!it&&NS.role!=='admin';$('#ns-f-price').disabled=lockPrice;
+  var note=$('#ns-f-note');note.hidden=!(it&&(lockPrice||it.product_ref));
+  note.textContent=lockPrice?'Cenu menja Staša.':(it&&it.product_ref?'Povezano sa proizvodom iz Magacina. Cena se menja i tamo.':'');
+  $('#ns-del').hidden=!(it&&NS.role==='admin');$('#ns-f-err').hidden=true;$('#ns-save').textContent=it?'Sačuvaj izmene':'Dodaj artikal';nsResetDel();
+  nsdlg.showModal();$('#ns-f-name').focus();
+}
+function nsErr(m,f){var e=$('#ns-f-err');e.textContent=m;e.hidden=false;if(f)$(f).focus();}
+$('#nsform').addEventListener('submit',function(e){
+  e.preventDefault();$('#ns-f-err').hidden=true;
+  var name=$('#ns-f-name').value.trim(),sku=$('#ns-f-sku').value.trim(),cat=$('#ns-f-cat').value.trim();
+  var pv=$('#ns-f-price').value.trim(),price=pv?parseMoney(pv):0,it=nsEditing?nsItem(nsEditing):null;
+  if(!name)return nsErr('Upiši naziv artikla.','#ns-f-name');
+  if(!Number.isFinite(price))return nsErr('Cena nije dobro upisana, npr. 1.200,00.','#ns-f-price');
+  if(sku){var dup=NS.items.filter(function(x){return x.sku===sku&&x.id!==nsEditing;})[0];if(dup)return nsErr('Šifra '+sku+' već postoji: „'+dup.name+'“.','#ns-f-sku');}
+  if(it){
+    if(NS.role!=='admin')price=it.price;
+    nsDo({t:'save',item:it.id,ref:it.product_ref,name:name,sku:sku,cat:cat,price:price,qty:it.qty});
+    if(it.product_ref&&state){var p=byId(it.product_ref);if(p&&NS.role==='admin'){p.price=price;save();}}
+    nsdlg.close();renderNS();toast('Sačuvano: '+name,false);
+  }else{
+    var q=clampInt($('#ns-f-qty').value);
+    nsDo({t:'save',item:uuid(),ref:null,name:name,sku:sku,cat:cat,price:price,qty:q});
+    nsdlg.close();NS.q='';$('#ns-q').value='';renderNS();toast('Dodato u Shop NS: '+name,false);
+  }
+});
+$('#ns-del').addEventListener('click',function(){
+  if(!nsDelArmed){nsDelArmed=true;this.textContent='Klikni ponovo za brisanje';this.classList.add('armed');nsDelTimer=setTimeout(nsResetDel,4000);return;}
+  nsResetDel();var it=nsItem(nsEditing);if(!it)return;
+  nsDo({t:'delete',item:it.id});nsdlg.close();renderNS();toast('Obrisano iz Shop NS: '+it.name,false);
+});
+$('#ns-add').addEventListener('click',function(){openNsItem(null);});
+$('#nsdlg-x').addEventListener('click',function(){nsdlg.close();});
+$('#ns-cancel').addEventListener('click',function(){nsdlg.close();});
+nsdlg.addEventListener('click',function(e){if(e.target===nsdlg)nsdlg.close();});
+nsdlg.addEventListener('close',nsResetDel);
+
+/* --- veza sa listom proizvoda (Staša) --- */
+function nsEnsureItem(p){
+  var it=nsByRef(p.id);if(it)return it;
+  nsDo({t:'save',item:uuid(),ref:p.id,name:p.name,sku:p.sku||'',cat:p.cat||'',price:p.price||0,qty:0});
+  return nsByRef(p.id);
+}
+/* poziva se iz setQty i prebacivanja kad je u pitanju kolona Shop Novi Sad */
+function nsFromProduct(p,from,to,kind,note){
+  if(!NS.on||NS.role!=='admin')return null;
+  var it=nsEnsureItem(p);if(!it)return null;
+  if(kind==='set')nsDo({t:'set',item:it.id,qty:to,note:note||'Upisano ručno'});
+  else nsDo({t:'adjust',item:it.id,delta:to-from,kind:kind||'adjust',note:note||''});
+  return {item:it.id,kind:kind,from:from,delta:to-from};
+}
+function nsUndoOp(u){
+  var it=nsItem(u.item);if(!it)return;
+  if(u.kind==='set')nsDo({t:'set',item:u.item,qty:u.from,note:'Poništeno'});
+  else nsDo({t:'adjust',item:u.item,delta:-u.delta,kind:u.kind||'adjust',note:'Poništeno'});
+}
+function nsProductPrice(p){
+  if(!NS.on||NS.role!=='admin')return;
+  var it=nsByRef(p.id);if(it&&it.price!==(p.price||0))nsDo({t:'save',item:it.id,ref:p.id,name:it.name,sku:it.sku,cat:it.cat,price:p.price||0,qty:it.qty});
+}
+
+/* --- prijava --- */
+function showLogin(msg){
+  $('#login').hidden=false;
+  var e=$('#l-err');e.hidden=!msg;e.textContent=msg||'';
+  $('#l-email').focus();
+}
+$('#lform').addEventListener('submit',function(e){
+  e.preventDefault();
+  var email=$('#l-email').value.trim(),pass=$('#l-pass').value,btn=$('#l-btn'),err=$('#l-err');
+  err.hidden=true;
+  if(!email||!pass){err.textContent='Upiši e-mail i lozinku.';err.hidden=false;return;}
+  btn.disabled=true;btn.textContent='Prijavljujem…';
+  NS.client.auth.signInWithPassword({email:email,password:pass}).then(function(r){
+    if(r.error){
+      btn.disabled=false;btn.textContent='Prijavi se';
+      err.textContent=isNetErr(r.error)?'Nema interneta. Za prvu prijavu treba veza.':(/invalid/i.test(r.error.message)?'Pogrešan e-mail ili lozinka.':r.error.message);
+      err.hidden=false;return;
+    }
+    return loadProfile(r.data.user).then(function(who){
+      btn.disabled=false;btn.textContent='Prijavi se';
+      if(!who){err.textContent='Ovaj nalog nema pristup programu. Javi se Staši.';err.hidden=false;NS.client.auth.signOut();return;}
+      $('#login').hidden=true;$('#l-pass').value='';startAs(who);
+    });
+  });
+});
+function loadProfile(user){
+  return NS.client.from('profiles').select('role,name').eq('user_id',user.id).maybeSingle().then(function(r){
+    if(r.error||!r.data)return null;
+    var who={uid:user.id,email:user.email,role:r.data.role,name:r.data.name||user.email};
+    try{localStorage.setItem('stasa-who',JSON.stringify(who));}catch(e){}
+    return who;
+  });
+}
+var logoutArmed=false,logoutTimer=null;
+$('#logout-btn').addEventListener('click',function(){
+  var b=this;
+  if(!logoutArmed){logoutArmed=true;b.textContent=NS.pending.length?NS.pending.length+' promena nije poslato. Ipak se odjavi?':'Sigurno? Klikni ponovo';logoutTimer=setTimeout(function(){logoutArmed=false;b.textContent='Odjavi se';},5000);return;}
+  clearTimeout(logoutTimer);
+  try{localStorage.removeItem('stasa-who');localStorage.removeItem(nsKey());}catch(e){}
+  NS.client.auth.signOut().finally(function(){location.reload();});
+});
+
+function startAs(who){
+  NS.on=true;NS.role=who.role;NS.uid=who.uid;NS.name=who.name;
+  nsRestore();
+  $('#who').hidden=false;$('#who-name').textContent=who.name;nsPill();
+  if(who.role==='ns'){
+    // Danijela: samo Shop Novi Sad
+    document.body.classList.add('ns-only');
+    $('.seg').hidden=true;$('#add-btn').hidden=true;$('#desk-note').hidden=true;$('#web-note').hidden=true;
+    document.querySelector('.brand p').textContent='Shop Novi Sad';
+    setView('ns');
+  }else{
+    $('#view-ns').hidden=false;
+    localBoot();
+    nsMirror();
+  }
+  nsSubscribe();nsFlush();
+  if(NS.pending.length===0)nsRefresh();
+}
+
+/* ---------- pokretanje ---------- */
+function localBoot(){
   if(state){renderList();if(RECOVERED)toast('Glavni fajl sa podacima je bio oštećen, pa je učitana rezervna kopija '+RECOVERED+'.',false);return;}
   $('#empty').hidden=false;
   $('#empty-title').textContent='Učitavam proizvode…';
   $('#empty-sub').textContent='Spisak proizvoda sa sajta se učitava.';
-  loadSeed().then(function(){state=seed();save();renderList();}).catch(function(){
+  loadSeed().then(function(){state=seed();save();nsMirror();renderList();}).catch(function(){
     $('#empty-title').textContent='Proizvodi nisu učitani';
     $('#empty-sub').textContent='Spisak proizvoda nije stigao. Osveži stranicu da probaš ponovo.';
   });
 }
+function boot(){
+  if(!CFG||!window.supabase){localBoot();return;}
+  NS.client=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'stasa-auth'}});
+  var cached=null;try{cached=JSON.parse(localStorage.getItem('stasa-who')||'null');}catch(e){}
+  NS.client.auth.getSession().then(function(r){
+    var session=r.data&&r.data.session;
+    if(session&&cached&&cached.uid===session.user.id){
+      startAs(cached);
+      // proveri u pozadini da li je uloga i dalje ista
+      loadProfile(session.user).then(function(who){if(who&&who.role!==cached.role)location.reload();});
+      return;
+    }
+    if(session){
+      loadProfile(session.user).then(function(who){if(who)startAs(who);else showLogin('Prijavi se ponovo.');},function(){showLogin('Nema interneta. Za prvu prijavu treba veza.');});
+      return;
+    }
+    showLogin('');
+  });
+}
+
 boot();
 })();
 </script>
