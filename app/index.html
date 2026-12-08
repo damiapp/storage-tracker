@@ -658,6 +658,8 @@ dialog::backdrop{background:var(--scrim)}
       <label class="field" for="ns-f-price"><span>Prodajna cena (din.)</span><input id="ns-f-price" type="text" inputmode="decimal" autocomplete="off" placeholder="npr. 1.200,00"></label>
       <label class="field" for="ns-f-qty" id="ns-f-qty-wrap"><span>Količina (kom.)</span><input id="ns-f-qty" type="number" min="0" step="1" inputmode="numeric"></label>
     </div>
+    <label class="field" for="ns-f-link" id="ns-f-link-wrap" hidden><span>Proizvod iz Magacina (nije obavezno)</span><input id="ns-f-link" type="text" autocomplete="off" list="ns-prods" placeholder="počni da kucaš naziv proizvoda"></label>
+    <datalist id="ns-prods"></datalist>
     <p class="msg" id="ns-f-note" hidden></p>
     <p class="msg err" id="ns-f-err" hidden></p>
     <div class="dactions">
@@ -1463,7 +1465,7 @@ function nsApply(op){
   var it=nsItem(op.item);
   if(op.t==='save'){
     if(!it){it={id:op.item,product_ref:op.ref||null,name:op.name,sku:op.sku||'',cat:op.cat||'',qty:Math.max(0,op.qty|0),price:op.price||0};NS.items.push(it);}
-    else{it.name=op.name;it.sku=op.sku||'';it.cat=op.cat||'';if(NS.role==='admin')it.price=op.price||0;}
+    else{it.name=op.name;it.sku=op.sku||'';it.cat=op.cat||'';if(NS.role==='admin')it.price=op.price||0;if(!it.product_ref&&op.ref)it.product_ref=op.ref;}
   }else if(!it){return;}
   else if(op.t==='adjust'){it.qty=Math.max(0,it.qty+op.delta);}
   else if(op.t==='set'){it.qty=Math.max(0,op.qty);}
@@ -1661,6 +1663,8 @@ $('#ns-rows').addEventListener('click',function(e){
 });
 
 /* --- dijalog artikla u Shop NS --- */
+/* proizvodi iz Magacina koji još nisu povezani ni sa jednim artiklom u Shop NS */
+function nsFreeProducts(){if(!state)return [];var used={};NS.items.forEach(function(x){if(x.product_ref)used[x.product_ref]=1;});return state.products.filter(function(p){return !used[p.id];});}
 var nsdlg=$('#nsdlg'),nsEditing=null,nsDelArmed=false,nsDelTimer=null;
 function nsResetDel(){nsDelArmed=false;clearTimeout(nsDelTimer);var d=$('#ns-del');d.textContent='Obriši artikal';d.classList.remove('armed');}
 function openNsItem(id){
@@ -1672,6 +1676,8 @@ function openNsItem(id){
   var lockPrice=!!it&&NS.role!=='admin';$('#ns-f-price').disabled=lockPrice;
   var note=$('#ns-f-note');note.hidden=!(it&&(lockPrice||it.product_ref));
   note.textContent=lockPrice?'Cenu menja Staša.':(it&&it.product_ref?'Povezano sa proizvodom iz Magacina. Cena se menja i tamo.':'');
+  var canLink=!!(it&&!it.product_ref&&NS.role==='admin'&&state);$('#ns-f-link-wrap').hidden=!canLink;$('#ns-f-link').value='';
+  if(canLink)$('#ns-prods').innerHTML=nsFreeProducts().map(function(p){return '<option value="'+esc(p.name)+'">';}).join('');
   $('#ns-del').hidden=!(it&&NS.role==='admin');$('#ns-f-err').hidden=true;$('#ns-save').textContent=it?'Sačuvaj izmene':'Dodaj artikal';nsResetDel();
   nsdlg.showModal();$('#ns-f-name').focus();
 }
@@ -1685,7 +1691,15 @@ $('#nsform').addEventListener('submit',function(e){
   if(sku){var dup=NS.items.filter(function(x){return x.sku===sku&&x.id!==nsEditing;})[0];if(dup)return nsErr('Šifra '+sku+' već postoji: „'+dup.name+'“.','#ns-f-sku');}
   if(it){
     if(NS.role!=='admin')price=it.price;
-    nsDo({t:'save',item:it.id,ref:it.product_ref,name:name,sku:sku,cat:cat,price:price,qty:it.qty});
+    var ref=it.product_ref,lv=$('#ns-f-link-wrap').hidden?'':$('#ns-f-link').value.trim();
+    if(lv){
+      var lp=nsFreeProducts().filter(function(p){return p.name===lv;})[0]||nsFreeProducts().filter(function(p){return siteKey(p.name)===siteKey(lv);})[0];
+      if(!lp)return nsErr('Nema slobodnog proizvoda „'+lv+'“ u Magacinu. Izaberi iz liste.','#ns-f-link');
+      ref=lp.id;
+    }
+    nsDo({t:'save',item:it.id,ref:ref,name:name,sku:sku,cat:cat,price:price,qty:it.qty});
+    if(ref&&!it.product_ref)it.product_ref=ref;
+    if(lv){nsMirror();if(ui.view==='products')renderList();}
     if(it.product_ref&&state){var p=byId(it.product_ref);if(p&&NS.role==='admin'){p.price=price;save();}}
     nsdlg.close();renderNS();toast('Sačuvano: '+name,false);
   }else{
