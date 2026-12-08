@@ -117,9 +117,13 @@ function num(v) { const n = parseFloat(v); return Number.isFinite(n) ? n : null;
 function row(x, parent, parentName) {
   const managed = x.manage_stock === true;   // "parent" = količinu vodi glavni proizvod: tretira se kao bez praćenja
   let name = decode(x.name);
-  if (parent && (!name || name === parentName)) {
-    const at = (x.attributes || []).map((a) => a.option).filter(Boolean).join(', ');
-    name = parentName + (at ? ' - ' + at : '');
+  if (parent && parentName && !name.toLowerCase().startsWith(parentName.toLowerCase())) {
+    // Sajt za varijaciju često šalje samo vrednost („16 ml“, „S“): dodaje se ime glavnog proizvoda
+    const at = (x.attributes || []).map((a) => decode(a.option)).filter(Boolean).join(', ');
+    const tail = at || name;
+    name = parentName + (tail ? ' - ' + tail : '');
+  } else if (parent && !name) {
+    name = parentName || '';
   }
   return {
     wc_id: x.id, parent_id: parent || null, name, sku: String(x.sku || ''), status: x.status || '',
