@@ -120,6 +120,7 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
 .pname:hover .nm{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .chip{font-size:11.5px;font-weight:800;background:var(--accent-soft);color:var(--accent);padding:1px 8px;border-radius:999px;white-space:nowrap}
+.chip.unlinked{background:var(--warn-soft);color:var(--warn)}
 .sku{font-family:var(--font-mono);font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .info{font-size:12.5px;color:var(--muted);font-weight:600}
 .more{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-top:1px solid var(--line);background:var(--surface-2);font-size:13px;color:var(--muted)}
@@ -1571,7 +1572,7 @@ function nsRowHTML(it,toks){
   return '<div class="nsrow'+(pend?' pending':'')+'" data-id="'+esc(it.id)+'">'+
     '<button type="button" class="pname" data-act="nsopen" title="Otvori artikal">'+
       '<span class="nm">'+highlight(it.name,toks)+'</span>'+
-      '<span class="meta">'+(it.cat?'<span class="chip">'+esc(it.cat)+'</span>':'')+(it.sku?'<span class="sku">šifra '+highlight(it.sku,toks)+'</span>':'')+'<span class="info">'+money(it.price)+' din.</span></span>'+
+      '<span class="meta">'+(it.cat?'<span class="chip">'+esc(it.cat)+'</span>':'')+(nsUnlinked(it)?'<span class="chip unlinked" title="Nije povezano sa proizvodom iz Magacina. Otvori artikal da ga povežeš.">nije povezano</span>':'')+(it.sku?'<span class="sku">šifra '+highlight(it.sku,toks)+'</span>':'')+'<span class="info">'+money(it.price)+' din.</span></span>'+
     '</button>'+
     '<div class="cell"><div class="stepper lv-'+lv+'">'+
       '<button type="button" class="sbtn" data-act="nsdec" aria-label="Prodat 1 komad: '+esc(it.name)+'"'+(it.qty===0?' disabled':'')+'>−</button>'+
@@ -1595,6 +1596,8 @@ function nsLogHTML(h){
     '<span class="hprod"><span class="nm">'+esc(h.name)+'</span><span class="sku">'+esc(h.by_name||'')+(h.local?' · čeka slanje':'')+'</span></span>'+
     '<span class="hwhat">'+what+(h.note&&h.kind!=='price'?'<span class="note">'+esc(h.note)+'</span>':'')+'</span>'+delta+'</li>';
 }
+/* oznaka „nije povezano“ vidi samo Staša; Danijela ne vidi ništa novo */
+function nsUnlinked(it){return NS.role==='admin'&&!it.product_ref;}
 function renderNS(){
   var st=nsStats();
   $('#ns-value').textContent=money(st.value);
@@ -1603,7 +1606,7 @@ function renderNS(){
   $('#ns-today').textContent=fmtN(st.dayN)+' kom';$('#ns-today-v').textContent=money(st.dayV)+' din.';
   $('#ns-month').textContent=fmtN(st.monN)+' kom';$('#ns-month-v').textContent=money(st.monV)+' din.';
   var toks=tokens(NS.q);
-  var list=NS.items.filter(function(it){return scoreProduct({name:it.name,cat:it.cat,sku:it.sku,info:'',extra:''},toks)>0;})
+  var list=NS.items.filter(function(it){return scoreProduct({name:it.name,cat:it.cat,sku:it.sku,info:nsUnlinked(it)?'nije povezano nepovezano':'',extra:''},toks)>0;})
     .sort(function(a,b){return a.name.localeCompare(b.name,'sr',{numeric:true,sensitivity:'base'});});
   $('#ns-rows').innerHTML=list.map(function(it){return nsRowHTML(it,toks);}).join('');
   var empty=$('#ns-empty');empty.hidden=list.length>0;
