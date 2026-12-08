@@ -764,7 +764,8 @@ function seedBelo(){
 }
 function seed(){
   var products=SEED_P.map(function(r,i){return {id:'p'+(i+1),name:r[0],sku:r[1],cat:r[2],info:r[3],extra:r[4],magacin:r[5],shop:r[6],shopns:0};});
-  return {v:5,products:products,cats:CATS.slice(),history:[],nextId:products.length+1,belo:seedBelo()};
+  var s={v:5,products:products,cats:CATS.slice(),history:[],nextId:products.length+1,belo:seedBelo()};
+  pruneSite(s);MIGRATED_SITE=false;PRUNED=0;return s;
 }
 var RECOVERED=null,MIGRATED5=false;
 function validState(s){return !!(s&&(s.v>=2&&s.v<=5)&&Array.isArray(s.products)&&Array.isArray(s.cats)&&Array.isArray(s.history));}
@@ -784,8 +785,27 @@ function migrate(s){
     s.history=[];
     s.v=5;MIGRATED5=true;
   }
+  pruneSite(s);
   return s;
 }
+/* Spisak proizvoda usklađen sa sajtom (izvoz od 8.12.2026): proizvodi koji su na sajtu u otpadu se uklanjaju
+   iz programa (samo ako nigde nemaju količinu), a dodaje se novi proizvod sa sajta. Radi jednom. */
+var SITE_GONE={"p78": "150 8ml", "p79": "151 8ml", "p84": "160 8ml", "p91": "170 8ml", "p92": "171 8ml", "p112": "197 8ml", "p138": "235 8ml", "p140": "243 8ml", "p141": "348 8ml", "p143": "454 8ml", "p175": "943 8ml", "p178": "946 8ml", "p180": "948 Barbie 8ml", "p181": "949 Barbie 8ml", "p190": "Antiseptikum 100ml", "p223": "Camouflage No 2 - 30 ml", "p278": "Flake baza - Blueberry 12ml", "p488": "S12 8ml", "p489": "S14 8ml", "p515": "Soffit Dreamy 35g", "p559": "Artist 004 10ml", "p563": "Artist 012 10ml", "p565": "Artist 015 10ml", "p568": "Artist 023 10ml", "p569": "Artist 025 10ml", "p571": "Artist 029 10ml", "p573": "Artist 032 10ml", "p574": "Artist 033 10ml", "p575": "Artist 034 10ml", "p576": "Artist 035 10ml", "p577": "Artist 037 10ml", "p578": "Artist 039 10ml", "p580": "Artist 041 10ml", "p581": "Artist 042 10ml", "p584": "Artist 046 10ml", "p586": "Artist 055 10ml", "p588": "Artist 061 10ml", "p595": "Artist 071 10ml", "p602": "Artist 079 10ml", "p606": "Artist 084 10ml", "p607": "Artist 085 10ml", "p628": "Diamond Gel #16 5 g", "p629": "Diamond Gel #18 5 g", "p653": "Neuro Adapt Base 01", "p654": "Neuro Adapt Base 02", "p655": "Neuro Adapt Base 05", "p656": "Neuro Adapt Base 06", "p657": "Neuro Adapt Base 07", "p658": "Neuro Adapt Base 09", "p659": "Neuro Adapt Base 10", "p684": "Polymer Gel - Garnet shine (15 g)", "p703": "Strong Gel - Cream 30g", "p706": "Strong Gel - Venezia 30g", "p1330": "Ergonomski naslon za ruku - oblik U", "p1375": "Must-have #6", "p1408": "Ultrazvučna kadica za sterilizaciju 2500ml", "p561": "Artist 009 10ml", "p582": "Artist 044 10ml", "p592": "Artist 067 10ml", "p603": "Artist 081 10ml"};
+var PRUNED=0;
+function pruneSite(s){
+  if(s.pruned1)return;
+  var keep=[];
+  s.products=s.products.filter(function(p){
+    var n=SITE_GONE[p.id];if(!n||siteKey(n)!==siteKey(p.name))return true;
+    if(LOCS.some(function(l){return (p[l]|0)!==0;})){keep.push(p.name);return true;}
+    PRUNED++;return false;
+  });
+  if(!s.products.some(function(p){return siteKey(p.name)===siteKey('Mooz Rosa top 9ml x2');})){
+    s.products.push({id:'p'+(s.nextId++),name:'Mooz Rosa top 9ml x2',sku:'',cat:'Mooz',info:'Top coat',extra:'Mooz TOP COAT',price:2650,magacin:0,shop:0,shopns:0});
+  }
+  s.pruned1=true;MIGRATED_SITE=true;
+}
+var MIGRATED_SITE=false;
 function migrate3(s){
   var f=function(l){return l==='firma'?'magacin':l;};
   s.products.forEach(function(p){p.magacin=p.firma|0;delete p.firma;p.shop=p.shop|0;p.belo=0;p.shopns=0;});
@@ -2303,10 +2323,11 @@ function startAs(who){
 /* ---------- pokretanje ---------- */
 function localBoot(){
   if(state){
-    if(MIGRATED5)save();
+    if(MIGRATED5||MIGRATED_SITE)save();
     renderList();
     if(RECOVERED)toast('Glavni fajl sa podacima je bio oštećen, pa je učitana rezervna kopija '+RECOVERED+'.',false);
     else if(MIGRATED5)toast('Sve količine su postavljene na 0 za popis. Stare vrednosti su u rezervnoj kopiji.',false);
+    else if(PRUNED)toast('Spisak je usklađen sa sajtom: uklonjeno '+PRUNED+' proizvoda koji su na sajtu u otpadu.',false);
     return;
   }
   $('#empty').hidden=false;
