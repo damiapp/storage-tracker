@@ -1,11 +1,11 @@
 # Stasa Magacin
 
-Program (Windows i Linux/SteamOS) za praćenje stanja robe (stasa.rs): **Magacin** (ono što je na sajtu), **Shop NBGD** i **Shop Novi Sad**, plus poseban ekran **Belo stanje firme** po šiframa (količina, nabavna i prodajna cena, zbirovi kao u knjigovodstvenom izveštaju, štampa i PDF).
+Program (Windows i Linux/SteamOS) za praćenje stanja robe (stasa.rs): **Magacin** (ono što je na sajtu), **Shop NBGD** i **Shop Novi Sad**, plus poseban ekran **Stanje** (stanje firme) po šiframa (količina, nabavna i prodajna cena, zbirovi kao u knjigovodstvenom izveštaju, štampa i PDF).
 
 
 ## Nalozi i Shop Novi Sad
 Program traži prijavu (e-mail + lozinka). Prva prijava traži internet, posle program radi i bez njega.
-- **Staša (admin)** vidi sve: Proizvodi, Shop NS, Belo stanje, Istorija. Kolona Shop Novi Sad i ekran Shop NS su
+- **Staša (admin)** vidi sve: Proizvodi, Shop NS, Stanje, Istorija. Kolona Shop Novi Sad i ekran Shop NS su
   zajednički sa Novim Sadom, uživo.
 - **Danijela (ns)** vidi samo ekran Shop NS: artikle, količine, prodajne cene, statistiku i poslednje promene.
   Može da skida prodato, dodaje robu i nove artikle. Ne može da menja cene niti da briše.
@@ -13,7 +13,7 @@ Program traži prijavu (e-mail + lozinka). Prva prijava traži internet, posle p
   (prodato = klik na −).
 - Bez interneta promene čekaju na računaru (u zaglavlju piše koliko) i šalju se same kad se veza vrati.
 
-Magacin, Shop NBGD i Belo stanje firme su samo na Stašinom računaru. Baza i dodavanje naloga: `supabase/README.md`.
+Magacin, Shop NBGD i Stanje su samo na Stašinom računaru. Baza i dodavanje naloga: `supabase/README.md`.
 
 ## Sajt stasa.rs (program je glavni izvor količina)
 Kolona **Magacin** = stanje na sajtu, a menja se u programu. Kartica **Sajt** (samo kod Staše, samo u programu za računar):
