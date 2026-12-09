@@ -325,6 +325,9 @@ dialog::backdrop{background:var(--scrim)}
 .toast span{min-width:0;overflow-wrap:anywhere}
 .toast button{border:0;background:color-mix(in srgb,var(--bg) 20%,transparent);color:var(--bg);font-weight:800;padding:7px 12px;border-radius:8px;flex:none}
 .toast.show{animation:tin .18s ease-out}
+.upd{position:fixed;right:16px;top:calc(12px + env(safe-area-inset-top,0px));background:var(--fg);color:var(--bg);border-radius:12px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow);z-index:21;max-width:calc(100vw - 32px);font-size:14px;font-weight:600}
+.upd button{border:0;background:color-mix(in srgb,var(--bg) 20%,transparent);color:var(--bg);font-weight:800;padding:7px 12px;border-radius:8px;flex:none}
+.upd button.x{padding:7px 9px;font-weight:600}
 @keyframes tin{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 .demo-note{margin-top:24px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:16px}
 .demo-note p{margin:0;max-width:72ch}
@@ -732,6 +735,7 @@ dialog::backdrop{background:var(--scrim)}
 </div>
 
 <script type="application/json" id="seed-belo">[["021","Lamps",42,1818.909285,2669.98081],["038","Apron",7,618.064285,1000],["189","Držač za ruke Anatomic",5,1801.406,5000],["193","Dust collector- podni aspirator",4,17567.8525,18075.7654],["187","Električna turpija",10,25920,32000],["006","Gel 100",103,1488.403786,7500],["009","Gel 12",173,496.325144,1500],["013","Gel 15",125,691.72496,1458.333333],["035","Gel 150",29,1112.518965,3000],["002","Gel 16",173,495.169306,2000],["008","Gel 18",168,607.356547,2450],["037","Gel 250",9,2225.037777,4300],["003","Gel 30",136,878.278823,2458.333333],["190","Gel 300",13,4030.644615,4250],["005","Gel 5",80,426.048375,1541.666667],["007","Gel 50",175,1196.7852,3333.333333],["001","Gel 8",127,437.923149,833.333333],["034","Gel Brush",81,185.419753,1000],["191","Massage bed -Električni Kozmetički / Spa Ležaj Sa 3 Motora – Profesionalni Model",2,71270.705,56105.2978],["186","Mini marathon-mašinica",3,16800,29000],["031","Nail Gell",54,602.665,3500],["032","Palette coloure",16,883.28,900],["024","Scissors",3,296.053333,2800]]</script>
+<div class="upd" id="upd" role="status" aria-live="polite" hidden><span id="upd-msg"></span><button type="button" id="upd-go">Restartuj</button><button type="button" class="x" id="upd-later" aria-label="Kasnije" title="Instaliraće se kad zatvoriš program">Kasnije</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-msg"></span><button type="button" id="toast-undo">Poništi</button></div>
 
 <script src="config.js"></script>
@@ -1440,6 +1444,12 @@ if(DESK){
   $('#desk-note').hidden=false;
   deskInfo();
   DESK.onSaveError(function(m){toast('Promena NIJE sačuvana na disk: '+m,false);});
+  if(DESK.onUpdateReady){
+    var showUpd=function(v){if(!v)return;$('#upd-msg').textContent='Nova verzija programa ('+v+') je spremna.';$('#upd').hidden=false;};
+    DESK.onUpdateReady(showUpd);showUpd(DESK.updateState());
+    $('#upd-go').addEventListener('click',function(){$('#upd-go').disabled=true;$('#upd-msg').textContent='Instaliram novu verziju…';DESK.installUpdate();});
+    $('#upd-later').addEventListener('click',function(){$('#upd').hidden=true;toast('Nova verzija će se instalirati kad zatvoriš program.',false);});
+  }
   $('#desk-folder').addEventListener('click',function(){DESK.openFolder();});
   $('#desk-export').addEventListener('click',function(){
     DESK.exportBackup().then(function(r){

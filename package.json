@@ -1,7 +1,7 @@
 {
   "name": "stasa-magacin",
   "productName": "Stasa Magacin",
-  "version": "1.7.8",
+  "version": "1.8.0",
   "description": "Stanje robe za firmu i shop",
   "author": "Stasa",
   "private": true,
@@ -51,11 +51,22 @@
           "Comment": "Stanje robe za firmu i shop"
         }
       }
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "damiapp",
+        "repo": "storage-tracker",
+        "releaseType": "release"
+      }
+    ]
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.120.0",
     "electron": "^45.6.1",
     "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

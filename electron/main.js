@@ -13,6 +13,7 @@ const { app, BrowserWindow, ipcMain, shell, dialog, Menu } = require('electron')
 const fs = require('fs');
 const path = require('path');
 const site = require('./site');
+const update = require('./update');
 
 const KEEP_BACKUPS = 30;
 const SAVE_DELAY_MS = 300;
@@ -273,6 +274,7 @@ app.whenReady().then(() => {
   site.register(dataDir);
   dailyBackup();
   createWindow();
+  update.register(() => win, () => { saveWindowSettings(); flush(); });
 });
 
 app.on('before-quit', flush);

@@ -31,7 +31,7 @@ Kolona **Magacin** = stanje na sajtu, a menja se u programu. Kartica **Sajt** (s
    (stigla porudžbina), taj proizvod se ne dira i piše u rezultatu. Šalju se samo količine, cene ne.
 
 ## Instalacija na Windows
-Preuzmi `Stasa-Magacin-Setup-x.y.z.exe` (GitHub → Actions → „Windows instalacija" → poslednje pokretanje → Artifacts; pravi se samo kad se promeni verzija i čuva se 3 dana)
+Preuzmi `Stasa-Magacin-Setup-x.y.z.exe` sa GitHub-a: Releases → poslednja verzija. Posle prve instalacije program se sam ažurira (pri pokretanju proveri da li ima nova verzija, preuzme je i ponudi „Restartuj“).
 i pokreni ga. Program se instalira bez administratorske lozinke, i dobija ikonicu na desktopu i u Start meniju.
 
 Windows može prvi put da prikaže „Windows protected your PC" (program nije digitalno potpisan):
