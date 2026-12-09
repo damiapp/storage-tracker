@@ -31,7 +31,7 @@ Kolona **Magacin** = stanje na sajtu, a menja se u programu. Kartica **Sajt** (s
    (stigla porudžbina), taj proizvod se ne dira i piše u rezultatu. Šalju se samo količine, cene ne.
 
 ## Instalacija na Windows
-Preuzmi `Stasa-Magacin-Setup-x.y.z.exe` (GitHub → Actions → „Instalacije (Windows i Linux)" → poslednje pokretanje → Artifacts)
+Preuzmi `Stasa-Magacin-Setup-x.y.z.exe` (GitHub → Actions → „Windows instalacija" → poslednje pokretanje → Artifacts; pravi se samo kad se promeni verzija i čuva se 3 dana)
 i pokreni ga. Program se instalira bez administratorske lozinke, i dobija ikonicu na desktopu i u Start meniju.
 
 Windows može prvi put da prikaže „Windows protected your PC" (program nije digitalno potpisan):
@@ -39,7 +39,7 @@ klikni **More info → Run anyway**.
 
 ## Instalacija na SteamOS (Steam Deck) i drugi Linux
 1. Pređi u **Desktop Mode** (Steam dugme → Power → Switch to Desktop).
-2. Preuzmi `Stasa-Magacin-x.y.z-x86_64.AppImage` (isto mesto kao gore, artifact „Stasa-Magacin-Linux-AppImage")
+2. Preuzmi `Stasa-Magacin-x.y.z-x86_64.AppImage` (pravi se lokalno: `npx electron-builder --linux AppImage --publish never`)
    i premesti ga u npr. `~/Applications`.
 3. Desni klik na fajl → **Properties → Permissions → Is executable** (ili u terminalu `chmod +x Stasa-Magacin-*.AppImage`).
 4. Dupli klik i program radi. Ništa se ne instalira u sistem, pa ga SteamOS ažuriranja ne diraju.
