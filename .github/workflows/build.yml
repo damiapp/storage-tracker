@@ -1,7 +1,7 @@
 name: Nova verzija (Windows i Linux)
 
 # Kad se promeni verzija (package.json), pravi Windows instalaciju i Linux AppImage
-# i objavljuje ih u GitHub Releases. Instalirani programi odatle sami preuzimaju novu verziju.
+# i objavljuje ih zajedno u GitHub Releases. Instalirani programi odatle sami preuzimaju novu verziju.
 on:
   push:
     paths: ['package.json']
@@ -24,12 +24,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx electron-builder --win nsis --x64 --publish always
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: npx electron-builder --win nsis --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: win
+          path: |
+            dist/*.exe
+            dist/*.exe.blockmap
+            dist/latest.yml
+          if-no-files-found: error
+          retention-days: 1
 
   linux:
-    needs: windows
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +44,33 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx electron-builder --linux AppImage --x64 --publish always
+      - run: npx electron-builder --linux AppImage --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            dist/*.AppImage
+            dist/latest-linux.yml
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Objavi izdanje
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          ls -la out
+          if gh release view "v$VER" >/dev/null 2>&1; then
+            gh release upload "v$VER" out/* --clobber
+          else
+            gh release create "v$VER" out/* --title "Stasa Magacin $VER" --notes "Stasa Magacin $VER" --target "$GITHUB_SHA" --latest
+          fi
