@@ -727,7 +727,7 @@ dialog::backdrop{background:var(--scrim)}
       <label class="field" for="po-cat"><span>Proizvodi</span><select id="po-cat"></select></label>
     </div>
     <ol class="steps">
-      <li><button type="button" class="linkbtn" id="po-print">Odštampaj popisnu listu</button> <span class="soft" id="po-print-n"></span> i upiši izbrojano u kolonu Količina.</li>
+      <li><button type="button" class="linkbtn" id="po-print">Odštampaj popisnu listu</button> <span class="soft" id="po-print-n"></span> ili <button type="button" class="linkbtn" id="po-csv">preuzmi praznu listu kao CSV</button> (za Excel), pa upiši izbrojano u kolonu Količina.</li>
       <li>Slikaj listu, pošalji slike veštačkoj inteligenciji (ChatGPT, Claude) sa <button type="button" class="linkbtn" id="po-prompt">uputstvom za AI</button> i sačuvaj CSV koji vrati.</li>
       <li>Ubaci CSV ovde. Program pokaže pregled i ništa ne menja dok ne potvrdiš.</li>
     </ol>
@@ -2334,6 +2334,17 @@ function poPrint(){
   window.addEventListener('afterprint',off);
   window.print();setTimeout(off,1500);
 }
+function poCsv(){
+  var loc=$('#po-loc').value,cat=$('#po-cat').value,list=poList();
+  if(!list.length){toast('Nema proizvoda za ovu listu.',false);return;}
+  var q=function(v){v=String(v==null?'':v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  var txt='\uFEFF'+'br;proizvod;opis;kolicina\r\n'+list.map(function(p){return [poBr(p),q(p.name),q(p.info||''),''].join(';');}).join('\r\n')+'\r\n';
+  var d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  var name='popis-'+(loc==='shop'?'shop-nbgd':'magacin')+(cat!=='Sve'?'-'+siteKey(cat).replace(/ /g,'-'):'')+'-'+ds+'.csv';
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},2000);
+  toast('Prazna lista je sačuvana kao CSV ('+fmtN(list.length)+' '+plural(list.length,'proizvod','proizvoda','proizvoda')+'). Popunjen fajl ubaci ovde.',false);
+}
 function poSplit(line,d){
   var out=[],cur='',q=false;
   for(var i=0;i<line.length;i++){var c=line[i];
@@ -2407,6 +2418,7 @@ $('#po-cancel').addEventListener('click',function(){podlg.close();});
 $('#po-cat').addEventListener('change',poCount);
 $('#po-loc').addEventListener('change',function(){if(PO.rows.length)poCheck();});
 $('#po-print').addEventListener('click',poPrint);
+$('#po-csv').addEventListener('click',poCsv);
 $('#po-prompt').addEventListener('click',function(){poCopy(PO_PROMPT);});
 $('#po-check').addEventListener('click',poCheck);
 $('#po-file').addEventListener('change',function(){
