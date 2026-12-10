@@ -31,15 +31,14 @@ Kolona **Magacin** = stanje na sajtu, a menja se u programu. Kartica **Sajt** (s
    (stigla porudžbina), taj proizvod se ne dira i piše u rezultatu. Šalju se samo količine, cene ne.
 
 ## Instalacija na Windows
-Preuzmi `Stasa-Magacin-Setup-x.y.z.exe` sa GitHub-a: Releases → poslednja verzija. Posle prve instalacije program se sam ažurira (pri pokretanju proveri da li ima nova verzija, preuzme je i ponudi „Restartuj“).
-i pokreni ga. Program se instalira bez administratorske lozinke, i dobija ikonicu na desktopu i u Start meniju.
+Preuzmi `Stasa-Magacin-Setup-x.y.z.exe` sa GitHub-a: Releases → poslednja verzija. Pokreni ga. Program se instalira bez administratorske lozinke, i dobija ikonicu na desktopu i u Start meniju. Posle prve instalacije program se sam ažurira (pri pokretanju proveri da li ima nova verzija, preuzme je i ponudi „Restartuj“).
 
 Windows može prvi put da prikaže „Windows protected your PC" (program nije digitalno potpisan):
 klikni **More info → Run anyway**.
 
 ## Instalacija na SteamOS (Steam Deck) i drugi Linux
 1. Pređi u **Desktop Mode** (Steam dugme → Power → Switch to Desktop).
-2. Preuzmi `Stasa-Magacin-x.y.z-x86_64.AppImage` (pravi se lokalno: `npx electron-builder --linux AppImage --publish never`)
+2. Preuzmi `Stasa-Magacin-x.y.z-x86_64.AppImage` (GitHub → Releases → poslednja verzija; kasnije se sam ažurira)
    i premesti ga u npr. `~/Applications`.
 3. Desni klik na fajl → **Properties → Permissions → Is executable** (ili u terminalu `chmod +x Stasa-Magacin-*.AppImage`).
 4. Dupli klik i program radi. Ništa se ne instalira u sistem, pa ga SteamOS ažuriranja ne diraju.
@@ -58,9 +57,9 @@ SteamOS ažuriranja ne brišu.
 - Deinstalacija **ne briše** podatke.
 
 ## Sadržaj
-- `app/` – sam ekran (HTML), spisak proizvoda (`products.json`, export sa sajta 20.11.2026; sve količine kreću od 0, Staša ih upisuje posle popisa) i lokalni fontovi
+- `app/` – sam ekran (HTML), spisak proizvoda (`products.json`, export sa sajta 20.11.2026, usklađen sa izvozom od 8.12.2026 pri prvom pokretanju; sve količine kreću od 0, Staša ih upisuje posle popisa) i lokalni fontovi
 - `electron/` – Windows omotač: čuvanje u fajl, rezervne kopije, ikonica; `electron/site.js` je veza sa sajtom (WooCommerce REST API)
-- `.github/workflows/build.yml` – pravi `.exe` (Windows) i `.AppImage` (Linux/SteamOS) na svaki push
+- `.github/workflows/build.yml` – kad se promeni verzija u `package.json`, pravi `.exe` i `.AppImage` i objavljuje ih u GitHub Releases (odatle se programi sami ažuriraju)
 
 ## Razvoj
 ```
