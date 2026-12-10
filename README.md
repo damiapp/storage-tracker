@@ -30,6 +30,16 @@ Kolona **Magacin** = stanje na sajtu, a menja se u programu. Kartica **Sajt** (s
 4. **Pošalji na sajt**. Pre slanja program još jednom pita sajt za stanje; ako se nešto promenilo posle pregleda
    (stigla porudžbina), taj proizvod se ne dira i piše u rezultatu. Šalju se samo količine, cene ne.
 
+## Popis (papir → AI → CSV)
+Dugme **Popis** na ekranu Proizvodi:
+1. Izaberi lokaciju (Magacin ili Shop NBGD) i proizvode (sve ili jedan brend), pa **Odštampaj popisnu listu**:
+   broj, naziv i prazna kolona Količina.
+2. Upiši izbrojano olovkom, slikaj listu i pošalji slike AI-ju (ChatGPT, Claude) sa **uputstvom za AI**
+   (dugme ga kopira). AI vrati CSV `br;proizvod;kolicina`.
+3. Ubaci CSV (fajl ili nalepi tekst) → pregled: promene, prazna polja (preskočena), i redovi za proveru
+   (nepročitan broj „?“, nepostojeći broj, naziv koji ne odgovara broju, ponovljen red). Upisuje se tek na
+   **Upiši u …**, i može da se poništi. Br. je stalni broj proizvoda u programu, pa ista lista važi i sledeći put.
+
 ## Instalacija na Windows
 Preuzmi `Stasa-Magacin-Setup-x.y.z.exe` sa GitHub-a: Releases → poslednja verzija. Pokreni ga. Program se instalira bez administratorske lozinke, i dobija ikonicu na desktopu i u Start meniju. Posle prve instalacije program se sam ažurira (pri pokretanju proveri da li ima nova verzija, preuzme je i ponudi „Restartuj“).
 
