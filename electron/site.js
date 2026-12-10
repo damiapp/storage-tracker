@@ -12,7 +12,7 @@ const { ipcMain, safeStorage, net } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
-const FIELDS = 'id,name,sku,type,status,manage_stock,stock_quantity,stock_status,price,regular_price,variations';
+const FIELDS = 'id,name,sku,type,status,manage_stock,stock_quantity,stock_status,price,regular_price,variations,categories';
 const VFIELDS = 'id,name,sku,status,manage_stock,stock_quantity,stock_status,price,regular_price,attributes';
 const PARALLEL = 4;
 let cfgFile = null;
@@ -114,7 +114,7 @@ async function allPages(c, p, q, onPage) {
   return pages.concat(rest).flat();
 }
 function num(v) { const n = parseFloat(v); return Number.isFinite(n) ? n : null; }
-function row(x, parent, parentName) {
+function row(x, parent, parentName, parentCats) {
   const managed = x.manage_stock === true;   // "parent" = količinu vodi glavni proizvod: tretira se kao bez praćenja
   let name = decode(x.name);
   if (parent && parentName && !name.toLowerCase().startsWith(parentName.toLowerCase())) {
@@ -127,6 +127,7 @@ function row(x, parent, parentName) {
   }
   return {
     wc_id: x.id, parent_id: parent || null, name, sku: String(x.sku || ''), status: x.status || '',
+    cats: parentCats !== undefined ? parentCats : (x.categories || []).map((k) => decode(k.name)).filter(Boolean),
     managed, qty: managed && x.stock_quantity !== null && x.stock_quantity !== undefined ? Math.round(+x.stock_quantity) : null,
     stock_status: x.stock_status || '', price: num(x.price), regular_price: num(x.regular_price),
   };
@@ -145,7 +146,8 @@ async function pull(c, progress) {
   const vars = await pool(variable, async (x) => {
     const list = await allPages(c, '/products/' + x.id + '/variations', { _fields: VFIELDS });
     progress('Varijacije ' + (++done) + ' od ' + variable.length);
-    return list.map((v) => row(v, x.id, decode(x.name)));
+    const cats = (x.categories || []).map((k) => decode(k.name)).filter(Boolean);
+    return list.map((v) => row(v, x.id, decode(x.name), cats));
   });
   return out.concat(vars.flat());
 }

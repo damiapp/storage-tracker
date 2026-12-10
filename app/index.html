@@ -1856,9 +1856,29 @@ function siteLink(){
   }
   function link(p,r){m[p.id]=r;cl[r.wc_id]=1;if(p.wc!==r.wc_id){p.wc=r.wc_id;delete p.wcPushed;changed=true;}}
   var ps=state.products;
+  /* Isti naziv za više proizvoda (npr. „214 8ml“ Axios i stari iz Outlet-a): par se bira po kategorijama sa sajta
+     koje se poklapaju sa podacima proizvoda u programu (+1 za svaku koja se poklapa, −1 za svaku koja ne). */
+  var pByName={};ps.forEach(function(p){var k=siteKey(p.name);(pByName[k]=pByName[k]||[]).push(p);});
+  function catScore(p,r){
+    var hay=' '+siteKey((p.cat||'')+' '+(p.info||'')+' '+(p.extra||''))+' ',sc=0;
+    (r.cats||[]).forEach(function(c){var k=siteKey(c);if(!k)return;sc+=hay.indexOf(' '+k+' ')>=0?1:-1;});
+    return sc;
+  }
+  var amb={};
+  Object.keys(byName).forEach(function(k){
+    var rs=byName[k],pl=pByName[k];
+    if(!pl||(rs.length<2&&pl.length<2))return;
+    if(!rs.some(function(r){return r.cats&&r.cats.length;}))return;
+    amb[k]=1;
+    var pairs=[];
+    pl.forEach(function(p){if(p.sku)return;rs.forEach(function(r){pairs.push({p:p,r:r,s:catScore(p,r)});});});
+    pairs.sort(function(a,b){return b.s-a.s||(a.r.status==='publish'?0:1)-(b.r.status==='publish'?0:1);});
+    pairs.forEach(function(x){if(!m[x.p.id]&&!cl[x.r.wc_id])link(x.p,x.r);});
+  });
   /* zapamćena veza ne važi ako je drugi proizvod iz programa tačno istog naziva kao proizvod na sajtu (stara pogrešna veza) */
   var nameCnt={};ps.forEach(function(p){var k=siteKey(p.name);nameCnt[k]=(nameCnt[k]||0)+1;});
   ps.forEach(function(p){
+    if(m[p.id])return;
     var r=p.wc&&byWc[p.wc];if(!r||cl[p.wc])return;
     var rk=siteKey(r.name);
     if(rk!==siteKey(p.name)&&nameCnt[rk]&&!(r.sku&&p.sku&&r.sku.toLowerCase()===p.sku.toLowerCase()))return;
