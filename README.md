@@ -29,16 +29,20 @@ ili **nema** (Magacin 0). Kartica **Sajt** (samo kod Staše, samo u programu za 
    taj proizvod se ne dira i piše u rezultatu. Šalje se samo ima/nema: ni broj komada, ni cene.
 5. **Preuzmi sa sajta** (sajt → program) radi samo za proizvode kod kojih sajt još broji komade: Magacin dobija broj sa sajta.
 
-## Popis (papir → AI → CSV)
-Dugme **Popis** na ekranu Proizvodi:
-1. Izaberi lokaciju (Magacin ili Shop NBGD) i proizvode (sve ili jedan brend), pa **Odštampaj popisnu listu**:
-   broj, naziv i prazna kolona Količina.
-2. Upiši izbrojano olovkom, slikaj listu i pošalji slike AI-ju (ChatGPT, Claude) sa **uputstvom za AI**
-   (dugme ga kopira). AI vrati CSV `br;proizvod;kolicina`. Umesto štampe iz programa može i
-   **preuzmi praznu listu za Excel** (.xlsx: Br., Proizvod, Opis, Količina; podešena štampa): odštampa se ili popuni direktno.
-3. Ubaci popunjen Excel ili CSV (fajl ili nalepi tekst) → pregled: promene, prazna polja (preskočena), i redovi za proveru
-   (nepročitan broj „?“, nepostojeći broj, naziv koji ne odgovara broju, ponovljen red). Upisuje se tek na
-   **Upiši u …**, i može da se poništi. Br. je stalni broj proizvoda u programu, pa ista lista važi i sledeći put.
+## Popis (Excel, štampa, papir → AI → Excel)
+Dugme **Popis** (na ekranu Proizvodi i Stanje):
+1. Izaberi lokaciju: **Magacin**, **Shop NBGD**, **Shop Novi Sad** (samo kad je Staša prijavljena) ili **Stanje**,
+   i proizvode (sve ili jedan brend; za Stanje uvek ceo spisak).
+2. Izaberi šta ti treba:
+   - **Prazan Excel** (.xlsx: Br., Proizvod, Opis, Količina; podešena štampa) – popuni se ili odštampa.
+   - **Excel sa trenutnim stanjem** – ista lista, sa trenutnim količinama; ispravi samo brojeve koji se ne slažu.
+   - **Odštampaj praznu listu** – broj, naziv i prazna kolona Količina, za pisanje olovkom.
+3. Papir: slikaj listu i pošalji slike AI-ju (ChatGPT, Claude) sa **uputstvom za AI** (dugme ga kopira).
+   AI vrati Excel fajl sa kolonama Br., Proizvod, Količina.
+4. **Izaberi Excel fajl** → pregled: promene, prazna polja (preskočena) i redovi za proveru (nepročitan broj „?“,
+   nepostojeći broj, naziv koji ne odgovara broju, ponovljen red). Upisuje se tek na **Upiši u …**; Magacin, Shop NBGD
+   i Stanje mogu da se ponište, a Shop NS promene se vide u istoriji Shop NS (napomena „Popis“).
+   Br. je stalni broj proizvoda (za Stanje šifra, za nepovezan artikal u Shop NS „N-…“), pa ista lista važi i sledeći put.
 
 ## Instalacija na Windows
 Preuzmi `Stasa-Magacin-Setup-x.y.z.exe` sa GitHub-a: Releases → poslednja verzija. Pokreni ga. Program se instalira bez administratorske lozinke, i dobija ikonicu na desktopu i u Start meniju. Posle prve instalacije program se sam ažurira (pri pokretanju proveri da li ima nova verzija, preuzme je i ponudi „Restartuj“).

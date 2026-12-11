@@ -197,8 +197,9 @@ dialog.wide{width:min(760px,calc(100vw - 32px))}
 .poin{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .poin .soft,.steps .soft{color:var(--muted);font-size:13px}
 .steps .linkbtn{padding:2px 4px;font-size:14px}
-#po-text{border:1.5px solid var(--line);border-radius:9px;background:var(--surface);color:var(--fg);padding:10px 12px;font:13px/1.45 ui-monospace,Consolas,monospace;resize:vertical;width:100%}
-#po-text:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+.poout{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 4px}
+#po-n{margin:0 0 8px;font-size:13px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .posum{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:13.5px;font-weight:700;margin:0 0 8px}
 .posum .bad{color:var(--bad)}
@@ -436,7 +437,7 @@ dialog::backdrop{background:var(--scrim)}
         <button type="button" id="view-history" aria-pressed="false">Istorija</button>
         <button type="button" id="view-site" aria-pressed="false" hidden title="Poređenje sa sajtom stasa.rs">Sajt<b class="tabn" id="site-n" hidden></b></button>
       </div>
-      <button type="button" class="btn ghost" id="popis-btn" title="Štampana lista za popis i uvoz izbrojanog (CSV)">Popis</button>
+      <button type="button" class="btn ghost" id="popis-btn" title="Popis: prazan Excel, Excel sa stanjem, štampa i uvoz izbrojanog">Popis</button>
       <button type="button" class="btn primary" id="add-btn">+ Dodaj proizvod</button>
     </div>
     <div class="who" id="who" hidden>
@@ -725,26 +726,30 @@ dialog::backdrop{background:var(--scrim)}
       <button type="button" class="xbtn" id="podlg-x" aria-label="Zatvori">×</button>
     </div>
     <div class="pogrid">
-      <label class="field" for="po-loc"><span>Lokacija</span><select id="po-loc"><option value="magacin">Magacin</option><option value="shop">Shop NBGD</option></select></label>
+      <label class="field" for="po-loc"><span>Lokacija</span><select id="po-loc"></select></label>
       <label class="field" for="po-cat"><span>Proizvodi</span><select id="po-cat"></select></label>
     </div>
+    <p class="soft" id="po-n"></p>
+    <div class="poout">
+      <button type="button" class="btn" id="po-xlsx">Prazan Excel</button>
+      <button type="button" class="btn" id="po-xlsx-q">Excel sa trenutnim stanjem</button>
+      <button type="button" class="btn" id="po-print">Odštampaj praznu listu</button>
+    </div>
     <ol class="steps">
-      <li><button type="button" class="linkbtn" id="po-print">Odštampaj popisnu listu</button> <span class="soft" id="po-print-n"></span> ili <button type="button" class="linkbtn" id="po-xlsx">preuzmi praznu listu za Excel</button>, pa upiši izbrojano u kolonu Količina.</li>
-      <li>Slikaj listu, pošalji slike veštačkoj inteligenciji (ChatGPT, Claude) sa <button type="button" class="linkbtn" id="po-prompt">uputstvom za AI</button> i sačuvaj CSV koji vrati.</li>
-      <li>Ubaci popunjen Excel ili CSV ovde. Program pokaže pregled i ništa ne menja dok ne potvrdiš.</li>
+      <li>Skini prazan Excel ili odštampaj listu, pa upiši izbrojano u kolonu Količina. Može i Excel sa trenutnim stanjem: tu samo ispraviš brojeve koji se ne slažu.</li>
+      <li>Ako je pisano rukom na papiru: slikaj listu i pošalji slike veštačkoj inteligenciji (ChatGPT, Claude) sa <button type="button" class="linkbtn" id="po-prompt">uputstvom za AI</button>. Ona vrati Excel fajl.</li>
+      <li>Ubaci popunjen Excel ovde. Program pokaže pregled i ništa ne menja dok ne potvrdiš.</li>
     </ol>
     <div class="poin">
-      <label class="btn" for="po-file">Izaberi fajl (Excel ili CSV)…</label>
-      <input type="file" id="po-file" accept=".xlsx,.csv,.txt,text/csv,text/plain" hidden>
-      <span class="soft">ili nalepi tekst:</span>
+      <label class="btn primary" for="po-file">Izaberi Excel fajl…</label>
+      <input type="file" id="po-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.csv" hidden>
+      <span class="soft" id="po-fname"></span>
     </div>
-    <label class="field" for="po-text"><span class="sr">CSV tekst</span><textarea id="po-text" rows="4" spellcheck="false" placeholder="br;proizvod;kolicina&#10;120;214 8ml;5"></textarea></label>
     <p class="msg err" id="po-err" hidden></p>
     <div id="po-preview"></div>
     <div class="dactions">
       <span class="spacer"></span>
       <button type="button" class="btn ghost" id="po-cancel">Zatvori</button>
-      <button type="button" class="btn" id="po-check">Pregledaj</button>
       <button type="submit" class="btn primary" id="po-apply" hidden>Upiši</button>
     </div>
   </form>
@@ -1379,7 +1384,7 @@ function setView(v){
   $('#view-history').setAttribute('aria-pressed',String(v==='history'));
   $('#view-belo').setAttribute('aria-pressed',String(v==='belo'));
   $('#add-btn').hidden=v==='belo'||v==='ns'||v==='site'||v==='push'||NS.role==='ns';
-  $('#popis-btn').hidden=$('#add-btn').hidden;
+  $('#popis-btn').hidden=v==='ns'||v==='site'||v==='push'||v==='history'||NS.role==='ns';
   if(v==='site'){renderSite();return;}
   if(v==='push')return;
   if(v==='history')renderHistory();else if(v==='belo')renderBelo();else if(v==='ns')renderNS();else renderList();
@@ -2390,56 +2395,78 @@ XL.read=function(buf){
     return out;
   });
 };
-/* ---------- popis: štampana lista → slike → AI → CSV → uvoz ---------- */
-var podlg=$('#podlg'),PO={rows:[],loc:'magacin'};
+/* ---------- popis: Excel (prazan ili sa stanjem) / štampa → (papir → slike → AI → Excel) → uvoz ----------
+   Lokacije: Magacin, Shop NBGD (proizvodi), Shop Novi Sad (artikli u bazi), Stanje (spisak po šiframa).
+   Svaki red ima Br.: broj proizvoda (p120 → 120), za Stanje šifra, za nepovezan artikal u Shop NS „N-“ + početak ID-a. */
+var podlg=$('#podlg'),PO={rows:[],loc:'magacin',file:''};
 function poBr(p){var m=/^p(\d+)$/.exec(p.id);return m?+m[1]:null;}
-function poList(){
-  var cat=$('#po-cat').value;
-  return state.products.filter(function(p){return poBr(p)!==null&&(cat==='Sve'||p.cat===cat);})
-    .sort(function(a,b){return catOrder(a.cat)-catOrder(b.cat)||a.name.localeCompare(b.name,'sr',{numeric:true,sensitivity:'base'});});
+function poKey(v){return String(v==null?'':v).toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^0+(?=\d)/,'');}
+function poNsOk(){return NS.on&&NS.role==='admin';}
+/* sve stavke za lokaciju: {br, name, info, cat, qty, ref} */
+function poItems(loc){
+  if(loc==='belo')return bItems().slice().sort(function(a,b){return poKey(a.sifra).localeCompare(poKey(b.sifra),'sr',{numeric:true})||bSort(a,b);})
+    .map(function(it){return {br:it.sifra,name:it.name,info:'',cat:'',qty:it.qty,ref:it};});
+  if(loc==='shopns'){
+    var by={};state.products.forEach(function(p){by[p.id]=p;});
+    return NS.items.map(function(it){var p=it.product_ref&&by[it.product_ref],b=p?poBr(p):null;
+      return {br:b!==null?b:'N-'+String(it.id).replace(/-/g,'').slice(0,5),name:it.name,info:p?p.info||'':'',cat:p?p.cat:(it.cat||''),qty:it.qty,ref:it};})
+      .sort(function(a,b){return catOrder(a.cat)-catOrder(b.cat)||a.name.localeCompare(b.name,'sr',{numeric:true,sensitivity:'base'});});
+  }
+  return state.products.filter(function(p){return poBr(p)!==null;})
+    .sort(function(a,b){return catOrder(a.cat)-catOrder(b.cat)||a.name.localeCompare(b.name,'sr',{numeric:true,sensitivity:'base'});})
+    .map(function(p){return {br:poBr(p),name:p.name,info:p.info||'',cat:p.cat,qty:p[loc]|0,ref:p};});
 }
-function poCount(){var n=poList().length;$('#po-print-n').textContent='('+fmtN(n)+' '+plural(n,'proizvod','proizvoda','proizvoda')+')';}
+function poList(){var loc=$('#po-loc').value,cat=$('#po-cat').value;return poItems(loc).filter(function(x){return loc==='belo'||cat==='Sve'||x.cat===cat;});}
+function poCount(){
+  var belo=$('#po-loc').value==='belo';$('#po-cat').disabled=belo;if(belo)$('#po-cat').value='Sve';
+  var n=poList().length;$('#po-n').textContent='Na listi: '+fmtN(n)+' '+plural(n,'stavka','stavke','stavki')+'.';
+}
+function poClear(){$('#po-file').value='';$('#po-fname').textContent='';$('#po-err').hidden=true;$('#po-preview').innerHTML='';$('#po-apply').hidden=true;PO.rows=[];PO.data=null;}
 function openPopis(){
+  var locs=[['magacin','Magacin'],['shop','Shop NBGD']].concat(poNsOk()?[['shopns','Shop Novi Sad']]:[]).concat([['belo','Stanje']]);
+  $('#po-loc').innerHTML=locs.map(function(l){return '<option value="'+l[0]+'">'+l[1]+'</option>';}).join('');
+  $('#po-loc').value=ui.view==='belo'?'belo':'magacin';
   $('#po-cat').innerHTML=['Sve'].concat(state.cats).map(function(c){return '<option value="'+esc(c)+'">'+(c==='Sve'?'Svi proizvodi':esc(c))+'</option>';}).join('');
-  $('#po-text').value='';$('#po-file').value='';$('#po-err').hidden=true;$('#po-preview').innerHTML='';$('#po-apply').hidden=true;PO.rows=[];
-  poCount();podlg.showModal();$('#po-loc').focus();
+  poClear();poCount();podlg.showModal();$('#po-loc').focus();
 }
-var PO_PROMPT='Na slikama je popisna lista robe. Prepiši je u CSV.\n'+
-  '- Kolone, tačno ovim redom, sa ovim zaglavljem: br;proizvod;kolicina\n'+
-  '- br = odštampani broj u prvoj koloni (prepiši ga tačno, to je najvažnije)\n'+
-  '- proizvod = odštampani naziv proizvoda\n'+
-  '- kolicina = broj upisan rukom u kolonu Količina. Ako je polje prazno, ostavi ga prazno. Ako broj ne možeš sigurno da pročitaš, upiši ?\n'+
-  '- Razdvajaj tačkom-zarezom (;). Prepiši svaki red sa svih slika, ništa ne izostavljaj i ništa ne izmišljaj.\n'+
-  '- Vrati samo CSV, bez objašnjenja.';
+var PO_PROMPT='Na slikama je popisna lista robe. Napravi od nje Excel fajl (.xlsx) i daj mi ga da ga preuzmem.\n'+
+  '- Tri kolone, tačno ovim redom, sa ovim zaglavljem u prvom redu: Br. | Proizvod | Količina\n'+
+  '- Br. = odštampani broj ili šifra u prvoj koloni. Prepiši ga tačno, sa nulama na početku i slovima ako ih ima. To je najvažnije. Kolonu Br. formatiraj kao tekst.\n'+
+  '- Proizvod = odštampani naziv\n'+
+  '- Količina = broj upisan rukom u kolonu Količina. Ako je polje prazno, ostavi ga prazno. Ako broj ne možeš sigurno da pročitaš, upiši ?\n'+
+  '- Prepiši svaki red sa svih slika, ništa ne izostavljaj i ništa ne izmišljaj.\n'+
+  '- Vrati samo Excel fajl, bez objašnjenja.';
 function poCopy(text){
   var done=function(){toast('Uputstvo za AI je kopirano. Nalepi ga uz slike.',false);};
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){poCopyOld(text);done();});}
   else{poCopyOld(text);done();}
 }
 function poCopyOld(text){var t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();try{document.execCommand('copy');}catch(e){}t.remove();}
+function poTitle(){var loc=$('#po-loc').value,cat=$('#po-cat').value;return LOC[loc]+(loc!=='belo'&&cat!=='Sve'?' · '+cat:'');}
 function poPrint(){
-  var loc=$('#po-loc').value,cat=$('#po-cat').value,list=poList();
-  if(!list.length){toast('Nema proizvoda za ovu listu.',false);return;}
+  var list=poList();
+  if(!list.length){toast('Nema stavki za ovu listu.',false);return;}
   var d=new Date(),ds=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()+'.';
-  $('#popis-print').innerHTML='<h1>Popis · '+esc(LOC[loc])+(cat!=='Sve'?' · '+esc(cat):'')+'</h1><p>'+ds+' · '+fmtN(list.length)+' '+plural(list.length,'proizvod','proizvoda','proizvoda')+' · Upiši izbrojan broj komada. Prazno = nije brojano.</p>'+
+  $('#popis-print').innerHTML='<h1>Popis · '+esc(poTitle())+'</h1><p>'+ds+' · '+fmtN(list.length)+' '+plural(list.length,'stavka','stavke','stavki')+' · Upiši izbrojan broj komada. Prazno = nije brojano.</p>'+
     '<table><thead><tr><th>Br.</th><th>Proizvod</th><th>Količina</th></tr></thead><tbody>'+
-    list.map(function(p){return '<tr><td class="br">'+poBr(p)+'</td><td>'+esc(p.name)+(p.info?' <span class="inf">'+esc(p.info)+'</span>':'')+'</td><td class="kol"></td></tr>';}).join('')+'</tbody></table>';
+    list.map(function(x){return '<tr><td class="br">'+esc(String(x.br))+'</td><td>'+esc(x.name)+(x.info?' <span class="inf">'+esc(x.info)+'</span>':'')+'</td><td class="kol"></td></tr>';}).join('')+'</tbody></table>';
   document.body.classList.add('pp');
   var off=function(){document.body.classList.remove('pp');window.removeEventListener('afterprint',off);};
   window.addEventListener('afterprint',off);
   window.print();setTimeout(off,1500);
 }
-function poXlsx(){
+function poXlsx(withQty){
   var loc=$('#po-loc').value,cat=$('#po-cat').value,list=poList();
-  if(!list.length){toast('Nema proizvoda za ovu listu.',false);return;}
+  if(!list.length){toast('Nema stavki za ovu listu.',false);return;}
   var d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),
       dl=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()+'.';
-  var rows=[['Br.','Proizvod','Opis','Količina']].concat(list.map(function(p){return [poBr(p),p.name,p.info||'',''];}));
-  var blob=XL.write(rows,{widths:[8,46,24,12],box:3,title:'Popis · '+LOC[loc]+(cat!=='Sve'?' · '+cat:''),right:dl});
-  var name='popis-'+(loc==='shop'?'shop-nbgd':'magacin')+(cat!=='Sve'?'-'+siteKey(cat).replace(/ /g,'-'):'')+'-'+ds+'.xlsx';
+  var rows=[['Br.','Proizvod','Opis','Količina']].concat(list.map(function(x){return [x.br,x.name,x.info,withQty?x.qty:''];}));
+  var blob=XL.write(rows,{widths:[9,46,24,12],box:3,title:(withQty?'Stanje · ':'Popis · ')+poTitle(),right:dl});
+  var slug={magacin:'magacin',shop:'shop-nbgd',shopns:'shop-ns',belo:'stanje'}[loc];
+  var name='popis-'+slug+(loc!=='belo'&&cat!=='Sve'?'-'+siteKey(cat).replace(/ /g,'-'):'')+(withQty?'-sa-stanjem':'')+'-'+ds+'.xlsx';
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
   document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},2000);
-  toast('Prazna lista je sačuvana kao Excel ('+fmtN(list.length)+' '+plural(list.length,'proizvod','proizvoda','proizvoda')+'). Popunjen fajl ubaci ovde.',false);
+  toast((withQty?'Excel sa trenutnim stanjem':'Prazan Excel')+' je sačuvan ('+fmtN(list.length)+' '+plural(list.length,'stavka','stavke','stavki')+'). Popunjen fajl ubaci ovde.',false);
 }
 function poSplit(line,d){
   var out=[],cur='',q=false;
@@ -2448,16 +2475,26 @@ function poSplit(line,d){
     else if(c==='"')q=true;else if(c===d){out.push(cur.trim());cur='';}else cur+=c;}
   out.push(cur.trim());return out;
 }
-function poParse(text){
+function poCsvRows(text){
   var lines=String(text||'').replace(/^﻿/,'').split(/\r?\n/).map(function(l){return l.trim();}).filter(function(l){return l&&!/^```/.test(l);});
-  if(!lines.length)return {err:'CSV je prazan.'};
+  if(!lines.length)return [];
   var f=lines[0],d=[';','\t',','].map(function(c){return [c,f.split(c).length];}).sort(function(a,b){return b[1]-a[1];})[0][0];
-  var rows=lines.map(function(l){return poSplit(l,d);}),cb=-1,cn=-1,cq=-1,h=rows[0].map(function(x){return norm(x).replace(/[^a-z#.]/g,'');});
-  h.forEach(function(x,i){if(cb<0&&/^(br\.?|broj|#|rb\.?|id)$/.test(x))cb=i;else if(cq<0&&/^(kol|kolicina|kolicine|komada|kom\.?|qty|stanje|izbrojano)/.test(x))cq=i;else if(cn<0&&/^(proizvod|naziv|ime|artikal|name)/.test(x))cn=i;});
-  if(cb>=0||cq>=0)rows.shift();
-  else{var w=rows[0].length;if(w>=3){cb=0;cn=1;cq=w-1;}else if(w===2){if(/^\d+$/.test(rows[0][0])){cb=0;cq=1;}else{cn=0;cq=1;}}else return {err:'Ne razumem CSV: treba kolone br;proizvod;kolicina.'};}
-  if(cq<0)return {err:'U CSV-u nema kolone kolicina.'};
-  return {rows:rows.map(function(r){return {br:cb>=0?(r[cb]||'').replace(/\D/g,''):'',name:cn>=0?(r[cn]||''):'',raw:r[cq]===undefined?'':r[cq]};})};
+  return lines.map(function(l){return poSplit(l,d);});
+}
+/* rows: niz redova (niz ćelija) iz Excela; traži zaglavlje Br./Proizvod/Količina bilo gde u prvih 10 redova */
+function poParse(rows){
+  rows=(rows||[]).map(function(r){return r.map(function(c){return String(c==null?'':c).trim();});}).filter(function(r){return r.some(function(c){return c!=='';});});
+  if(!rows.length)return {err:'Fajl je prazan.'};
+  var cb=-1,cn=-1,cq=-1,hi=-1;
+  for(var k=0;k<Math.min(10,rows.length)&&hi<0;k++){
+    var b=-1,n=-1,q=-1;
+    rows[k].forEach(function(x,i){x=norm(x).replace(/[^a-z#.]/g,'');
+      if(b<0&&/^(br\.?|broj|#|rb\.?|id|sifra)$/.test(x))b=i;else if(q<0&&/^(kol|kolicina|kolicine|komada|kom\.?|qty|stanje|izbrojano)/.test(x))q=i;else if(n<0&&/^(proizvod|naziv|ime|artikal|name)/.test(x))n=i;});
+    if(q>=0&&(b>=0||n>=0)){cb=b;cn=n;cq=q;hi=k;}
+  }
+  if(hi>=0)rows=rows.slice(hi+1);
+  else{var w=rows[0].length;if(w>=3){cb=0;cn=1;cq=w-1;}else if(w===2){if(/^\d+$/.test(rows[0][0])){cb=0;cq=1;}else{cn=0;cq=1;}}else return {err:'Ne razumem fajl: treba kolone Br., Proizvod i Količina.'};}
+  return {rows:rows.map(function(r){return {br:cb>=0?(r[cb]||''):'',name:cn>=0?(r[cn]||''):'',raw:r[cq]===undefined?'':r[cq]};})};
 }
 function poNameOk(a,b){
   a=siteKey(a);b=siteKey(b);if(!a||a===b)return true;
@@ -2465,68 +2502,78 @@ function poNameOk(a,b){
   return hit/ta.length>=0.6;
 }
 function poCheck(){
-  var err=$('#po-err');err.hidden=true;$('#po-preview').innerHTML='';$('#po-apply').hidden=true;
-  var r=poParse($('#po-text').value);
+  var err=$('#po-err');err.hidden=true;$('#po-preview').innerHTML='';$('#po-apply').hidden=true;PO.rows=[];
+  if(!PO.data)return;
+  var r=poParse(PO.data);
   if(r.err){err.textContent=r.err;err.hidden=false;return;}
-  var loc=PO.loc=$('#po-loc').value,seen={},out=[],empty=0;
+  var loc=PO.loc=$('#po-loc').value,items=poItems(loc),byBr={},seen={},out=[],empty=0;
+  items.forEach(function(x){byBr[poKey(x.br)]=x;});
   r.rows.forEach(function(x){
-    var raw=String(x.raw).trim(),p=null,why='',bad=false,q=null;
+    var raw=String(x.raw).trim(),it=null,why='',bad=false,q=null,bk=poKey(x.br);
     if(raw===''){empty++;return;}
-    if(x.br){p=byId('p'+(+x.br));if(!p){why='Nema proizvoda sa brojem '+x.br+'.';bad=true;}
-      else if(x.name&&!poNameOk(x.name,p.name)){why='Na listi piše „'+x.name+'“. Proveri broj.';}}
-    else if(x.name){var c=state.products.filter(function(z){return siteKey(z.name)===siteKey(x.name);});
-      if(c.length===1)p=c[0];else{why=c.length?'Više proizvoda ima ovo ime. Upiši broj sa liste.':'Proizvod nije pronađen.';bad=true;}}
+    if(bk){it=byBr[bk]||null;if(!it){why='Nema stavke sa brojem '+x.br+' u '+LOC[loc]+'.';bad=true;}
+      else if(x.name&&!poNameOk(x.name,it.name)){why='Na listi piše „'+x.name+'“. Proveri broj.';}}
+    else if(x.name){var c=items.filter(function(z){return siteKey(z.name)===siteKey(x.name);});
+      if(c.length===1)it=c[0];else{why=c.length?'Više stavki ima ovo ime. Upiši broj sa liste.':'Nije pronađeno: '+x.name+'.';bad=true;}}
     else{why='Red nema ni broj ni naziv.';bad=true;}
     if(raw==='?'){why='Količina nije pročitana (?). Upiši je ručno.';bad=true;}
-    else{var m=/^(\d+)(\s*(kom|kom\.|komada))?$/i.exec(raw);if(m)q=+m[1];else{why='Količina „'+raw+'“ nije broj.';bad=true;}}
-    if(p&&!bad){if(seen[p.id]){why='Ponavlja se na listi; uzet je prvi red.';bad=true;}else seen[p.id]=1;}
-    out.push({p:p,name:p?p.name:(x.name||'—'),br:p?poBr(p):x.br,q:q,why:why,bad:bad,sel:!bad&&!why});
+    else{var m=/^(\d+)([.,]0+)?(\s*(kom|kom\.|komada))?$/i.exec(raw);if(m)q=+m[1];else{why='Količina „'+raw+'“ nije broj.';bad=true;}}
+    if(it&&!bad){var sk=poKey(it.br);if(seen[sk]){why='Ponavlja se na listi; uzet je prvi red.';bad=true;}else seen[sk]=1;}
+    out.push({it:it,name:it?it.name:(x.name||'—'),br:it?it.br:x.br,q:q,why:why,bad:bad,sel:!bad&&!why});
   });
   PO.rows=out;poRender(empty);
 }
 function poRender(empty){
   var loc=PO.loc,rows=PO.rows;
-  var ch=rows.filter(function(x){return !x.bad&&!x.why&&x.p[loc]!==x.q;}),same=rows.filter(function(x){return !x.bad&&x.p[loc]===x.q;}).length,
+  var ch=rows.filter(function(x){return !x.bad&&!x.why&&x.it.qty!==x.q;}),same=rows.filter(function(x){return !x.bad&&x.it.qty===x.q;}).length,
       prob=rows.filter(function(x){return x.bad||x.why;}).length;
-  var show=rows.filter(function(x){return x.bad||x.why||x.p[loc]!==x.q;});
+  var show=rows.filter(function(x){return x.bad||x.why||x.it.qty!==x.q;});
   var h='<p class="posum"><span>'+fmtN(ch.length)+' '+plural(ch.length,'promena','promene','promena')+'</span><span>'+fmtN(same)+' bez promene</span>'+
     (empty?'<span>'+fmtN(empty)+' bez broja (preskočeno)</span>':'')+(prob?'<span class="warn">'+fmtN(prob)+' za proveru</span>':'')+'</p>';
   if(show.length){
     h+='<div class="powrap"><table><thead><tr><th class="ck"></th><th>Br.</th><th>Proizvod</th><th class="r">'+esc(LOC[loc])+' sada</th><th class="r">Popis</th></tr></thead><tbody>'+
       show.map(function(x){var i=rows.indexOf(x);
         return '<tr class="'+(x.sel?'':'off')+'"><td class="ck">'+(x.bad?'':'<input type="checkbox" data-po="'+i+'"'+(x.sel?' checked':'')+' aria-label="Upiši '+esc(x.name)+'">')+'</td><td>'+esc(String(x.br||''))+'</td><td>'+esc(x.name)+
-          (x.why?'<span class="why'+(x.bad?' bad':'')+'">'+esc(x.why)+'</span>':'')+'</td><td class="r">'+(x.p?fmtN(x.p[loc]):'')+'</td><td class="r"><b>'+(x.q===null?'':fmtN(x.q))+'</b>'+(x.p&&x.q!==null&&x.p[loc]!==x.q?' '+deltaHTML(x.p[loc],x.q):'')+'</td></tr>';}).join('')+'</tbody></table></div>';
+          (x.why?'<span class="why'+(x.bad?' bad':'')+'">'+esc(x.why)+'</span>':'')+'</td><td class="r">'+(x.it?fmtN(x.it.qty):'')+'</td><td class="r"><b>'+(x.q===null?'':fmtN(x.q))+'</b>'+(x.it&&x.q!==null&&x.it.qty!==x.q?' '+deltaHTML(x.it.qty,x.q):'')+'</td></tr>';}).join('')+'</tbody></table></div>';
   }
   $('#po-preview').innerHTML=h;poBtn();
 }
-function poSel(){return PO.rows.filter(function(x){return x.sel&&!x.bad&&x.p[PO.loc]!==x.q;});}
+function poSel(){return PO.rows.filter(function(x){return x.sel&&!x.bad&&x.it.qty!==x.q;});}
 function poBtn(){var n=poSel().length,b=$('#po-apply');b.hidden=!PO.rows.length;b.disabled=!n;b.textContent='Upiši u '+LOC[PO.loc]+' ('+fmtN(n)+')';}
 function poApply(){
   var xs=poSel(),loc=PO.loc;if(!xs.length)return;
+  var msg='Popis upisan: '+LOC[loc]+', '+fmtN(xs.length)+' '+plural(xs.length,'stavka','stavke','stavki')+'.';
+  if(loc==='shopns'){
+    // Shop NS je u bazi: svaka promena ide kao „upisano“ sa napomenom Popis (vidi se u istoriji Shop NS)
+    xs.forEach(function(x){nsDo({t:'set',item:x.it.ref.id,qty:x.q,note:'Popis'});});
+    podlg.close();renderAll();toast(msg,false);return;
+  }
   snapshot('popis');var t=Date.now();
-  xs.forEach(function(x){var p=x.p,from=p[loc];p[loc]=x.q;state.history.push({t:t,pid:p.id,name:p.name,cat:p.cat,kind:'set',loc:loc,from:from,to:x.q,note:'Popis'});});
-  save();renderAll();podlg.close();
-  toast('Popis upisan: '+LOC[loc]+', '+fmtN(xs.length)+' '+plural(xs.length,'proizvod','proizvoda','proizvoda')+'.',true);
+  xs.forEach(function(x){var o=x.it.ref,from=o[loc==='belo'?'qty':loc];
+    if(loc==='belo'){o.qty=x.q;state.history.push({t:t,pid:o.id,name:o.name,cat:'Stanje',kind:'set',loc:'belo',from:from,to:x.q,note:'Popis'});}
+    else{o[loc]=x.q;state.history.push({t:t,pid:o.id,name:o.name,cat:o.cat,kind:'set',loc:loc,from:from,to:x.q,note:'Popis'});}
+  });
+  save();renderAll();podlg.close();toast(msg,true);
 }
 $('#popis-btn').addEventListener('click',openPopis);
 $('#podlg-x').addEventListener('click',function(){podlg.close();});
 $('#po-cancel').addEventListener('click',function(){podlg.close();});
 $('#po-cat').addEventListener('change',poCount);
-$('#po-loc').addEventListener('change',function(){if(PO.rows.length)poCheck();});
+$('#po-loc').addEventListener('change',function(){poCount();if(PO.data)poCheck();});
 $('#po-print').addEventListener('click',poPrint);
-$('#po-xlsx').addEventListener('click',poXlsx);
+$('#po-xlsx').addEventListener('click',function(){poXlsx(false);});
+$('#po-xlsx-q').addEventListener('click',function(){poXlsx(true);});
 $('#po-prompt').addEventListener('click',function(){poCopy(PO_PROMPT);});
-$('#po-check').addEventListener('click',poCheck);
 $('#po-file').addEventListener('change',function(){
   var f=this.files&&this.files[0];if(!f)return;
-  var err=$('#po-err');err.hidden=true;
+  var err=$('#po-err');err.hidden=true;$('#po-fname').textContent=f.name;
   if(/\.xlsx$/i.test(f.name)){
-    f.arrayBuffer().then(XL.read).then(function(rows){
-      $('#po-text').value=rows.map(function(r){return r.map(function(c){c=String(c);return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;}).join(';');}).join('\n');poCheck();
-    }).catch(function(e){err.textContent=e.message||'Excel fajl nije pročitan.';err.hidden=false;});
+    f.arrayBuffer().then(XL.read).then(function(rows){PO.data=rows;poCheck();})
+      .catch(function(e){PO.data=null;err.textContent=e.message||'Excel fajl nije pročitan.';err.hidden=false;});
     return;
   }
-  var rd=new FileReader();rd.onload=function(){$('#po-text').value=String(rd.result||'');poCheck();};rd.readAsText(f,'utf-8');
+  if(/\.xls$/i.test(f.name)){err.textContent='Ovo je stari Excel format (.xls). U Excelu: Datoteka → Sačuvaj kao → Excel radna sveska (.xlsx).';err.hidden=false;return;}
+  var rd=new FileReader();rd.onload=function(){PO.data=poCsvRows(rd.result);poCheck();};rd.readAsText(f,'utf-8');
 });
 $('#po-preview').addEventListener('change',function(e){var i=e.target.dataset.po;if(i===undefined)return;PO.rows[+i].sel=e.target.checked;e.target.closest('tr').classList.toggle('off',!e.target.checked);poBtn();});
 $('#poform').addEventListener('submit',function(e){e.preventDefault();poApply();});
