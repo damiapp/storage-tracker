@@ -36,8 +36,8 @@ Dugme **Popis** na ekranu Proizvodi:
    broj, naziv i prazna kolona Količina.
 2. Upiši izbrojano olovkom, slikaj listu i pošalji slike AI-ju (ChatGPT, Claude) sa **uputstvom za AI**
    (dugme ga kopira). AI vrati CSV `br;proizvod;kolicina`. Umesto štampe iz programa može i
-   **preuzmi praznu listu kao CSV** (`br;proizvod;opis;kolicina`): otvori se u Excel-u, odštampa ili popuni direktno.
-3. Ubaci CSV (fajl ili nalepi tekst) → pregled: promene, prazna polja (preskočena), i redovi za proveru
+   **preuzmi praznu listu za Excel** (.xlsx: Br., Proizvod, Opis, Količina; podešena štampa): odštampa se ili popuni direktno.
+3. Ubaci popunjen Excel ili CSV (fajl ili nalepi tekst) → pregled: promene, prazna polja (preskočena), i redovi za proveru
    (nepročitan broj „?“, nepostojeći broj, naziv koji ne odgovara broju, ponovljen red). Upisuje se tek na
    **Upiši u …**, i može da se poništi. Br. je stalni broj proizvoda u programu, pa ista lista važi i sledeći put.
 
