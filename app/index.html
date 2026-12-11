@@ -153,6 +153,8 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
 .btable .bname:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .btable .stepper{margin-inline:auto}
 .btable tr.flash td{animation:flash 2.4s ease-out}
+.btable td.act{text-align:right;white-space:nowrap;width:1%}
+.btable td.act .btn{padding:6px 12px;font-size:13px;margin-left:6px}
 .btot{display:grid;grid-template-columns:auto auto;justify-content:end;gap:4px 24px;padding:14px 16px;border-top:1px solid var(--line);background:var(--surface-2);font-size:14px}
 .btot span{color:var(--muted);font-weight:600}
 .btot b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -168,6 +170,7 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
   .btable td.r::before{content:attr(data-l)" ";color:var(--muted);font-weight:600;font-size:12px}
   .btable td.q{grid-column:1/-1;justify-self:start}
   .btable td.q .stepper{grid-template-columns:44px 64px 44px;width:auto}
+  .btable td.act{grid-column:1/-1;justify-self:end;width:auto}
 }
 @media print{
   body{background:#fff;color:#000;font-size:11px}
@@ -516,7 +519,7 @@ dialog::backdrop{background:var(--scrim)}
       <div>
         <p>Za skladište: Skladište Mp</p>
         <h2>Zalihe <span id="b-date"></span></h2>
-        <p class="no-print">Stanje firme po šiframa. Količinu menjaš sa + i −, klik na naziv otvara cene.</p>
+        <p class="no-print">Stanje firme po šiframa. Količinu menjaš sa + i −. „Izmeni“ menja šifru, naziv, količinu i cene, „Obriši“ briše artikal.</p>
       </div>
       <div class="bactions">
         <button type="button" class="btn" id="b-print">Štampaj</button>
@@ -526,7 +529,7 @@ dialog::backdrop{background:var(--scrim)}
     </div>
     <div class="bwrap">
       <table class="btable">
-        <thead><tr><th>Šifra</th><th>Artikal</th><th class="c">Količina</th><th class="r">Cena</th><th class="r">Vrednost</th><th class="r">Prodajna cena</th></tr></thead>
+        <thead><tr><th>Šifra</th><th>Artikal</th><th class="c">Količina</th><th class="r">Cena</th><th class="r">Vrednost</th><th class="r">Prodajna cena</th><th class="no-print" aria-label="Akcije"></th></tr></thead>
         <tbody id="b-rows"></tbody>
       </table>
       <div class="btot">
@@ -1247,7 +1250,9 @@ function bRowHTML(it){
     '</div><span class="qprint">'+it.qty+',00 Kom</span></td>'+
     '<td class="r" data-l="Cena">'+money(it.cena)+'</td>'+
     '<td class="r" data-l="Vrednost">'+money(it.qty*it.cena)+'</td>'+
-    '<td class="r" data-l="Prodajna">'+money(it.prodajna)+'</td></tr>';
+    '<td class="r" data-l="Prodajna">'+money(it.prodajna)+'</td>'+
+    '<td class="act no-print"><button type="button" class="btn ghost" data-act="bopen" aria-label="Izmeni: '+esc(it.name)+'">Izmeni</button>'+
+    '<button type="button" class="btn danger" data-act="bdel" aria-label="Obriši: '+esc(it.name)+'">Obriši</button></td></tr>';
 }
 function renderBeloTotals(){
   var buy=0,sell=0;bItems().forEach(function(it){buy+=it.qty*it.cena;sell+=it.qty*it.prodajna;});
@@ -1256,7 +1261,7 @@ function renderBeloTotals(){
 function renderBelo(){
   $('#b-date').textContent=todayStr();
   var items=bItems().slice().sort(bSort);
-  $('#b-rows').innerHTML=items.length?items.map(bRowHTML).join(''):'<tr><td colspan="6" class="hempty">Još nema artikala. Dodaj prvi sa „+ Dodaj artikal“.</td></tr>';
+  $('#b-rows').innerHTML=items.length?items.map(bRowHTML).join(''):'<tr><td colspan="7" class="hempty">Još nema artikala. Dodaj prvi sa „+ Dodaj artikal“.</td></tr>';
   renderBeloTotals();
 }
 function bUpdateRow(id,focusAct){
@@ -1299,6 +1304,10 @@ $('#b-rows').addEventListener('click',function(e){
     case 'bdec':if(it.qty>0)bSetQty(it.id,it.qty-1,'adjust','bdec');break;
     case 'bedit':bStartEdit(tr);break;
     case 'bopen':openBelo(it.id);break;
+    case 'bdel':
+      // dva klika: prvi naoružava dugme na 4 s, drugi briše (može da se poništi)
+      if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Sigurno?';setTimeout(function(){if(b.isConnected){b.classList.remove('armed');b.textContent='Obriši';}},4000);break;}
+      bDelete(it);break;
   }
 });
 var bdlg=$('#bdlg'),bEditing=null,bDelArmed=false,bDelTimer=null;
@@ -1339,10 +1348,13 @@ $('#bform').addEventListener('submit',function(e){
 $('#b-del').addEventListener('click',function(){
   if(!bDelArmed){bDelArmed=true;this.textContent='Klikni ponovo za brisanje';this.classList.add('armed');bDelTimer=setTimeout(bResetDel,4000);return;}
   bResetDel();var it=bById(bEditing);if(!it)return;
+  bdlg.close();bDelete(it);
+});
+function bDelete(it){
   snapshot('bdel|'+it.id);state.belo.items=state.belo.items.filter(function(x){return x.id!==it.id;});
   state.history.push({t:Date.now(),pid:it.id,name:it.name,cat:'Stanje',kind:'delete',note:''});
-  save();bdlg.close();renderBelo();toast('Obrisano: '+it.name,true);
-});
+  save();renderBelo();toast('Obrisano: '+it.name,true);
+}
 $('#b-add').addEventListener('click',function(){openBelo(null);});
 $('#bdlg-x').addEventListener('click',function(){bdlg.close();});
 $('#b-cancel').addEventListener('click',function(){bdlg.close();});
