@@ -552,13 +552,13 @@ dialog::backdrop{background:var(--scrim)}
     <div class="bhead">
       <div>
         <h2>Sajt stasa.rs</h2>
-        <p>Program je glavni izvor količina. Kad završiš izmene, klikni „Ažuriraj sajt“: program povuče trenutno stanje sa sajta i pokaže sve promene pre slanja.</p>
+        <p>Sajt dobija samo „ima“ ili „nema“, nikad tačan broj: 1 ili više komada u Magacinu je „ima“, 0 je „nema“. Kad završiš izmene, klikni „Ažuriraj sajt“: program povuče trenutno stanje sa sajta i pokaže sve promene pre slanja.</p>
         <p class="site-run" id="site-run"></p>
       </div>
       <div class="bactions" id="site-actions">
         <button type="button" class="btn ghost" id="site-refresh" title="Samo osveži poređenje, ništa ne menja">Osveži</button>
         <button type="button" class="btn" id="site-pull-page" title="Izaberi proizvode kod kojih Magacin dobija stanje sa sajta">Preuzmi sa sajta</button>
-        <button type="button" class="btn primary" id="site-push" title="Pošalji količine iz programa na sajt, posle pregleda">Ažuriraj sajt</button>
+        <button type="button" class="btn primary" id="site-push" title="Pošalji ima/nema iz Magacina na sajt, posle pregleda">Ažuriraj sajt</button>
       </div>
     </div>
     <div class="empty site-connect" id="site-connect" hidden>
@@ -573,8 +573,7 @@ dialog::backdrop{background:var(--scrim)}
           <input id="site-q" type="search" autocomplete="off" spellcheck="false" placeholder="Traži po nazivu ili šifri" aria-label="Pretraga poređenja sa sajtom">
         </label>
         <div class="filters site-f" id="site-f">
-          <button type="button" class="fchip" data-sf="qty" title="Sajt prati tačnu količinu, a ona nije ista kao u Magacinu"><span class="dot bad"></span>Druga količina <b data-n="qty">0</b></button>
-          <button type="button" class="fchip" data-sf="stock" title="Sajt ne prati količinu, samo ima/nema, i to se ne slaže sa Magacinom"><span class="dot warn"></span>Ima/nema se ne slaže <b data-n="stock">0</b></button>
+          <button type="button" class="fchip" data-sf="stock" title="Na sajtu piše „ima“, a u Magacinu je 0, ili obrnuto"><span class="dot bad"></span>Ima/nema se ne slaže <b data-n="stock">0</b></button>
           <button type="button" class="fchip" data-sf="price" title="Cena na sajtu nije ista kao prodajna cena u programu">Druga cena <b data-n="price">0</b></button>
           <button type="button" class="fchip" data-sf="nosite" title="Proizvod je u programu, a na sajtu ga nema">Nije na sajtu <b data-n="nosite">0</b></button>
           <button type="button" class="fchip" data-sf="onlysite" title="Proizvod je na sajtu, a u programu ga nema">Samo na sajtu <b data-n="onlysite">0</b></button>
@@ -1856,7 +1855,7 @@ function nsProductPrice(p){
    svih promena i tek posle „Pošalji na sajt“ menja sajt. Pre slanja se stanje na sajtu proverava još jednom.
    p.wc = ID na sajtu (veza), p.wcPushed = količina koju je program poslednji put video/poslao na sajt:
    ako je na sajtu sada drugačije, nešto se desilo na sajtu (npr. prodaja) i to se ne prepisuje bez pitanja. */
-var SITE={rows:[],at:null,err:null,loading:false,connected:false,url:'',progress:'',f:'qty',q:'',limit:PAGE,match:{},claimed:{},lists:null};
+var SITE={rows:[],at:null,err:null,loading:false,connected:false,url:'',progress:'',f:'stock',q:'',limit:PAGE,match:{},claimed:{},lists:null};
 var PUSH={mode:'push',a:[],b:[],c:[],p:[],sel:{},climit:PAGE,result:null,sending:false,error:null};
 var SITE_KEY='stasa-site-cache';
 function siteKey(s){return norm(String(s).replace(/&amp;/gi,'&').replace(/&#0*38;/g,'&')).replace(/[^a-z0-9]+/g,' ').trim();}
@@ -1962,7 +1961,9 @@ function siteLink(){
   ps.forEach(function(p){if(!m[p.id]&&p.wc){delete p.wc;delete p.wcPushed;changed=true;}});
   if(changed)save();
 }
-function stockOff(p,r){return (r.stock_status==='instock'&&p.magacin===0)||(r.stock_status==='outofstock'&&p.magacin>0);}
+/* Sajt dobija samo ima/nema: Magacin 1+ = ima (instock), 0 = nema (outofstock). „Po porudžbini“ se ne dira. */
+function siteHas(r){return r.stock_status==='instock'?true:r.stock_status==='outofstock'?false:null;}
+function stockOff(p,r){var h=siteHas(r);return h!==null&&h!==(p.magacin>0);}
 function siteCompute(){
   siteLink();
   var L={qty:[],stock:[],price:[],nosite:[],onlysite:[],all:[]};
@@ -1971,8 +1972,7 @@ function siteCompute(){
     var r=SITE.match[p.id];
     if(!r){L.nosite.push({p:p});return;}
     var x={p:p,r:r};L.all.push(x);
-    if(r.managed){if(r.qty!==p.magacin)L.qty.push(x);}
-    else if(stockOff(p,r))L.stock.push(x);
+    if(stockOff(p,r))L.stock.push(x);
     var sp=sitePrice(r);if(sp!=null&&sp>0&&Math.abs(sp-(p.price||0))>=0.01)L.price.push(x);
   });
   SITE.rows.forEach(function(r){if(!SITE.claimed[r.wc_id]&&r.status==='publish')L.onlysite.push({r:r});});
@@ -1986,9 +1986,9 @@ function siteCompute(){
 }
 function siteBadge(){
   var b=$('#site-n');if(!b)return;
-  var L=siteCompute(),n=L.qty.length+L.stock.length;
+  var L=siteCompute(),n=L.stock.length;
   b.hidden=!n;b.textContent=fmtN(n);
-  $('#view-site').title=n?n+' '+plural(n,'razlika','razlike','razlika')+' u stanju između programa i sajta':'Sajt stasa.rs';
+  $('#view-site').title=n?n+' '+plural(n,'razlika','razlike','razlika')+' u ima/nema između Magacina i sajta':'Sajt stasa.rs';
 }
 function renderSiteRun(){
   var el=$('#site-run'),txt='',bad=false;
@@ -1997,7 +1997,7 @@ function renderSiteRun(){
   else if(!SITE.at)txt='Povezano sa '+host+'. Stanje sa sajta još nije povučeno.';
   else{
     var managed=SITE.rows.filter(function(r){return r.managed;}).length;
-    txt='Povezano sa '+host+' · povučeno '+fmtDateTime(SITE.at)+' · '+fmtN(SITE.rows.length)+' proizvoda, od toga '+fmtN(managed)+' sa praćenjem količine';
+    txt='Povezano sa '+host+' · povučeno '+fmtDateTime(SITE.at)+' · '+fmtN(SITE.rows.length)+' proizvoda'+(managed?', od toga '+fmtN(managed)+' još broji komade na sajtu':'');
   }
   if(SITE.err&&!SITE.loading){txt+=' · '+SITE.err;bad=true;}
   el.innerHTML=esc(txt)+' <button type="button" class="linkbtn" id="site-conn-edit">Promeni vezu</button>';
@@ -2005,8 +2005,7 @@ function renderSiteRun(){
   $('#site-refresh').disabled=SITE.loading;$('#site-push').disabled=SITE.loading;$('#site-pull-page').disabled=SITE.loading;
 }
 var SITE_HINT={
-  qty:'Sajt za ove proizvode prati tačnu količinu i ona nije ista kao Magacin. Ti biraš smer: „Preuzmi sa sajta“ (Magacin dobija broj sa sajta) ili „Ažuriraj sajt“ (sajt dobija broj iz programa). Oba prvo pokažu pregled.',
-  stock:'Za ove proizvode sajt ne prati količinu, nego samo piše ima ili nema, i to se ne slaže sa Magacinom. U pregledu za „Ažuriraj sajt“ možeš da uključiš praćenje količine.',
+  stock:'Na sajtu piše „ima“, a u Magacinu je 0, ili piše „nema“, a u Magacinu ima robe. „Ažuriraj sajt“ ih ispravlja: sajt dobija samo ima/nema, nikad tačan broj.',
   price:'Cena na sajtu (redovna, bez akcije) nije ista kao prodajna cena u programu. „Preuzmi cenu“ upisuje cenu sa sajta u program i u Shop NS. Cene se na sajt ne šalju.',
   nosite:'Ovi proizvodi su u programu, a na sajtu ih nema (obrisani ili drugačijeg naziva). Ako je samo drugi naziv, ispravi naziv ili šifru da bude ista kao na sajtu.',
   onlysite:'Ovi proizvodi su objavljeni na sajtu, a u programu ih nema. „Dodaj u program“ otvara nov proizvod sa podacima sa sajta.',
@@ -2022,8 +2021,8 @@ function siteFiltered(){
 }
 function siteQtyHTML(r){
   if(!r)return '<span class="soft">nema na sajtu</span>';
-  if(r.managed)return fmtN(r.qty);
-  return '<span class="soft" title="Sajt ne prati tačnu količinu">'+(r.stock_status==='instock'?'ima':r.stock_status==='onbackorder'?'po porudžbini':'nema')+'</span>';
+  var t=r.stock_status==='instock'?'ima':r.stock_status==='onbackorder'?'po porudžbini':'nema';
+  return r.managed?t+' <span class="soft" title="Sajt još broji komade za ovaj proizvod">('+fmtN(r.qty)+' kom.)</span>':t;
 }
 function siteSubHTML(p,r,holder){
   var sub=[];
@@ -2036,14 +2035,13 @@ function siteSubHTML(p,r,holder){
 }
 function siteRowHTML(x){
   var p=x.p,r=x.r,sp=r?sitePrice(r):null;
-  var qd=p&&r&&r.managed&&r.qty!==p.magacin,sd=p&&r&&!r.managed&&stockOff(p,r);
+  var qd=false,sd=p&&r&&stockOff(p,r);
   var pd=p&&r&&sp!=null&&sp>0&&Math.abs(sp-(p.price||0))>=0.01;
   var sub=siteSubHTML(p,r,x.holder);
   if(r&&r.price!=null&&r.regular_price!=null&&r.price<r.regular_price)sub=sub.replace('</div>','')+(sub?'':'<div class="ssub">')+'<span>na akciji '+money(r.price)+' din.</span></div>';
   var act;
   if(!p)act='<button type="button" class="btn" data-sact="add" data-wc="'+r.wc_id+'">Dodaj u program</button>';
   else if(pd&&SITE.f==='price')act='<button type="button" class="btn" data-sact="price" data-id="'+p.id+'">Preuzmi cenu</button>';
-  else if(qd)act='<button type="button" class="btn" data-sact="take" data-id="'+p.id+'" title="Magacin dobija broj sa sajta">Preuzmi sa sajta</button>';
   else act='<button type="button" class="btn ghost" data-sact="open" data-id="'+p.id+'">Otvori</button>';
   return '<tr data-id="'+(p?p.id:'')+'"><td class="bn"><div class="sname">'+esc(p?p.name:r.name)+'</div>'+sub+'</td>'+
     '<td class="r" data-l="Magacin">'+(p?'<span class="'+(qd||sd?'diff':'')+'">'+fmtN(p.magacin)+'</span>':'<span class="soft">—</span>')+'</td>'+
@@ -2063,7 +2061,7 @@ function renderSite(){
   });
   $('#site-hint').textContent=SITE.rows.length?SITE_HINT[SITE.f]:'';
   var list=siteFiltered(),shown=list.slice(0,SITE.limit);
-  var empty=!SITE.rows.length?(SITE.loading?'Povlačim sa sajta…':'Još nema podataka sa sajta. Klikni „Povuci sa sajta“.'):(SITE.q?'Ništa ne odgovara pretrazi.':(SITE.f==='qty'||SITE.f==='stock'?'Sve se slaže sa sajtom.':'Nema ovakvih proizvoda.'));
+  var empty=!SITE.rows.length?(SITE.loading?'Povlačim sa sajta…':'Još nema podataka sa sajta. Klikni „Povuci sa sajta“.'):(SITE.q?'Ništa ne odgovara pretrazi.':(SITE.f==='stock'?'Sve se slaže sa sajtom.':'Nema ovakvih proizvoda.'));
   $('#site-rows').innerHTML=shown.length?shown.map(siteRowHTML).join(''):'<tr><td colspan="6" class="hempty">'+empty+'</td></tr>';
   var more=list.length-shown.length;
   $('#site-more').hidden=more<=0;$('#site-more-text').textContent='Prikazano '+fmtN(shown.length)+' od '+fmtN(list.length);
@@ -2106,20 +2104,16 @@ function pushStart(mode){
 }
 function pushBuild(){
   siteLink();
-  var a=[],b=[],c=[],sel={},base=false;
+  /* a: ima/nema se ne slaže (označeno). c: sajt još broji komade, a ima/nema se slaže (neoznačeno; slanjem prelazi na samo ima/nema). */
+  var a=[],b=[],c=[],sel={};
   state.products.forEach(function(p){
     var r=SITE.match[p.id];if(!r)return;
-    if(r.managed){
-      if(r.qty===p.magacin){if(p.wcPushed!==r.qty){p.wcPushed=r.qty;base=true;}return;}
-      if(p.wcPushed!=null&&r.qty!==p.wcPushed)b.push({p:p,r:r});
-      else{a.push({p:p,r:r});sel[r.wc_id]=true;}
-    }else c.push({p:p,r:r});
+    if(stockOff(p,r)){a.push({p:p,r:r});sel[r.wc_id]=true;}
+    else if(r.managed&&siteHas(r)!==null)c.push({p:p,r:r});
   });
   var byName=function(x,y){return x.p.name.localeCompare(y.p.name,'sr');};
-  a.sort(byName);b.sort(byName);
-  c.sort(function(x,y){return (stockOff(y.p,y.r)?1:0)-(stockOff(x.p,x.r)?1:0)||byName(x,y);});
-  if(base)save();
-  Object.keys(PUSH.sel).forEach(function(k){if(PUSH.sel[k]&&(b.concat(c)).some(function(x){return String(x.r.wc_id)===k;}))sel[k]=true;});
+  a.sort(byName);c.sort(byName);
+  Object.keys(PUSH.sel).forEach(function(k){if(PUSH.sel[k]&&c.some(function(x){return String(x.r.wc_id)===k;}))sel[k]=true;});
   PUSH.a=a;PUSH.b=b;PUSH.c=c;PUSH.sel=sel;
 }
 function pushList(){return PUSH.mode==='pull'?PUSH.p:PUSH.a.concat(PUSH.b,PUSH.c);}
@@ -2129,29 +2123,22 @@ function nameCell(x){return '<td class="bn"><div class="sname">'+esc(x.p.name)+'
 function deltaHTML(from,to){var d=to-from;return '<span class="delta '+(d>0?'up':'down')+'">'+(d>0?'+':'−')+Math.abs(d)+'</span>';}
 function renderPush(){
   $('#push-title').textContent='Pregled promena za sajt';
-  $('#push-sub').textContent='Stanje sa sajta je povučeno u '+fmtHM(SITE.at)+'. Ništa se ne menja na sajtu dok ne klikneš „Pošalji na sajt“. Pre slanja program još jednom proverava sajt.';
+  $('#push-sub').textContent='Stanje sa sajta je povučeno u '+fmtHM(SITE.at)+'. Sajt dobija samo „ima“ ili „nema“, nikad broj komada. Ništa se ne menja na sajtu dok ne klikneš „Pošalji na sajt“. Pre slanja program još jednom proverava sajt.';
   var h='';
-  if(!PUSH.a.length&&!PUSH.b.length&&!PUSH.c.length)h+='<div class="presult good"><h3>Sajt je već isti kao program</h3><p>Nema količina za slanje.</p></div>';
+  if(!PUSH.a.length&&!PUSH.c.length)h+='<div class="presult good"><h3>Sajt je već isti kao Magacin</h3><p>Gde u Magacinu ima robe, na sajtu piše „ima“, a gde je 0, piše „nema“.</p></div>';
   if(PUSH.a.length){
-    h+='<div class="pgroup"><h3>Nova količina na sajtu <span class="sku">'+fmtN(PUSH.a.length)+'</span></h3><p>Sajt dobija količinu iz Magacina.</p>'+
-      '<div class="bwrap"><table class="btable ptable"><thead><tr><th class="ck"><input type="checkbox" data-all="a" aria-label="Označi sve"'+(PUSH.a.every(function(x){return PUSH.sel[x.r.wc_id];})?' checked':'')+'></th><th>Proizvod</th><th class="r">Sajt sada</th><th class="r">Biće</th><th class="r">Razlika</th></tr></thead><tbody>'+
-      PUSH.a.map(function(x){return '<tr class="'+(PUSH.sel[x.r.wc_id]?'':'off')+'">'+ck(x)+nameCell(x)+'<td class="r" data-l="Sajt sada">'+fmtN(x.r.qty)+'</td><td class="r newq" data-l="Biće">'+fmtN(x.p.magacin)+'</td><td class="r">'+deltaHTML(x.r.qty,x.p.magacin)+'</td></tr>';}).join('')+
-      '</tbody></table></div></div>';
-  }
-  if(PUSH.b.length){
-    h+='<div class="pgroup warn"><h3>Na sajtu se promenilo od poslednjeg slanja <span class="sku">'+fmtN(PUSH.b.length)+'</span></h3>'+
-      '<p>Na sajtu je sada drugačije nego što je program poslednji put poslao, najčešće jer je nešto prodato preko sajta. Ako to još nije skinuto iz Magacina, klikni „Uračunaj u Magacin“. Ako sajt ipak treba da dobije broj iz programa, označi red.</p>'+
-      '<div class="bwrap"><table class="btable ptable"><thead><tr><th class="ck"></th><th>Proizvod</th><th class="r">Poslato</th><th class="r">Sajt sada</th><th class="r">Magacin</th><th></th></tr></thead><tbody>'+
-      PUSH.b.map(function(x){return '<tr class="'+(PUSH.sel[x.r.wc_id]?'':'off')+'">'+ck(x)+nameCell(x)+'<td class="r" data-l="Poslato">'+fmtN(x.p.wcPushed)+'</td><td class="r" data-l="Sajt sada"><span class="diff">'+fmtN(x.r.qty)+'</span> '+deltaHTML(x.p.wcPushed,x.r.qty)+'</td><td class="r" data-l="Magacin">'+fmtN(x.p.magacin)+'</td><td class="act"><button type="button" class="btn" data-pact="count" data-id="'+x.p.id+'">Uračunaj u Magacin</button></td></tr>';}).join('')+
+    h+='<div class="pgroup"><h3>Ima/nema na sajtu se menja <span class="sku">'+fmtN(PUSH.a.length)+'</span></h3><p>1 ili više komada u Magacinu je „ima“, 0 je „nema“.</p>'+
+      '<div class="bwrap"><table class="btable ptable"><thead><tr><th class="ck"><input type="checkbox" data-all="a" aria-label="Označi sve"'+(PUSH.a.every(function(x){return PUSH.sel[x.r.wc_id];})?' checked':'')+'></th><th>Proizvod</th><th class="r">Magacin</th><th class="r">Sajt sada</th><th class="r">Biće</th></tr></thead><tbody>'+
+      PUSH.a.map(function(x){return '<tr class="'+(PUSH.sel[x.r.wc_id]?'':'off')+'">'+ck(x)+nameCell(x)+'<td class="r" data-l="Magacin">'+fmtN(x.p.magacin)+'</td><td class="r" data-l="Sajt sada"><span class="diff">'+siteQtyHTML(x.r)+'</span></td><td class="r newq" data-l="Biće">'+(x.p.magacin>0?'ima':'nema')+'</td></tr>';}).join('')+
       '</tbody></table></div></div>';
   }
   if(PUSH.c.length){
-    var shown=PUSH.c.slice(0,PUSH.climit),off=PUSH.c.filter(function(x){return stockOff(x.p,x.r);}).length;
-    h+='<div class="pgroup"><h3>Sajt ne prati količinu <span class="sku">'+fmtN(PUSH.c.length)+'</span></h3>'+
-      '<p>Za ove proizvode sajt zna samo „ima/nema“. Označeni počinju da prate tačnu količinu iz Magacina; sa 0 komada na sajtu pišu „nema na stanju“. Nije označeno ništa dok ne izabereš.</p>'+
-      '<p><button type="button" class="btn" data-pact="call">Označi sve ('+fmtN(PUSH.c.length)+')</button> '+(off?'<button type="button" class="btn" data-pact="coff">Označi samo gde se ne slaže ('+fmtN(off)+')</button> ':'')+'<button type="button" class="btn ghost" data-pact="cnone">Odznači sve</button></p>'+
-      '<div class="bwrap"><table class="btable ptable"><thead><tr><th class="ck"></th><th>Proizvod</th><th class="r">Sajt sada</th><th class="r">Biće</th></tr></thead><tbody>'+
-      shown.map(function(x){var so=stockOff(x.p,x.r);return '<tr class="'+(PUSH.sel[x.r.wc_id]?'':'off')+'">'+ck(x)+nameCell(x)+'<td class="r" data-l="Sajt sada">'+(so?'<span class="diff">'+siteQtyHTML(x.r)+'</span>':siteQtyHTML(x.r))+'</td><td class="r newq" data-l="Biće">'+fmtN(x.p.magacin)+' kom.'+(x.p.magacin===0?' <span class="soft">(nema na stanju)</span>':'')+'</td></tr>';}).join('')+
+    var shown=PUSH.c.slice(0,PUSH.climit);
+    h+='<div class="pgroup"><h3>Sajt još broji komade <span class="sku">'+fmtN(PUSH.c.length)+'</span></h3>'+
+      '<p>Ima/nema se ovde već slaže, ali sajt za ove proizvode i dalje vodi broj komada. Označeni prestaju da broje i dobijaju samo „ima/nema“ iz Magacina. Nije označeno ništa dok ne izabereš.</p>'+
+      '<p><button type="button" class="btn" data-pact="call">Označi sve ('+fmtN(PUSH.c.length)+')</button> <button type="button" class="btn ghost" data-pact="cnone">Odznači sve</button></p>'+
+      '<div class="bwrap"><table class="btable ptable"><thead><tr><th class="ck"></th><th>Proizvod</th><th class="r">Magacin</th><th class="r">Sajt sada</th><th class="r">Biće</th></tr></thead><tbody>'+
+      shown.map(function(x){return '<tr class="'+(PUSH.sel[x.r.wc_id]?'':'off')+'">'+ck(x)+nameCell(x)+'<td class="r" data-l="Magacin">'+fmtN(x.p.magacin)+'</td><td class="r" data-l="Sajt sada">'+siteQtyHTML(x.r)+'</td><td class="r newq" data-l="Biće">'+(x.p.magacin>0?'ima':'nema')+'</td></tr>';}).join('')+
       '</tbody></table></div>'+(PUSH.c.length>shown.length?'<div class="more"><span>Prikazano '+fmtN(shown.length)+' od '+fmtN(PUSH.c.length)+'</span><button type="button" class="btn" data-pact="cmore">Prikaži još</button></div>':'')+'</div>';
   }
   var off=state.products.filter(function(p){return !SITE.match[p.id];}),offQ=off.filter(function(p){return p.magacin>0;}).length;
@@ -2225,7 +2212,7 @@ function pushCountSold(p){
 function pushSend(){
   var xs=pushSelected();if(!xs.length||PUSH.sending)return;
   PUSH.sending=true;
-  var changes=xs.map(function(x){return {wc_id:x.r.wc_id,parent_id:x.r.parent_id,qty:x.p.magacin,expect:{managed:x.r.managed,qty:x.r.qty}};});
+  var changes=xs.map(function(x){return {wc_id:x.r.wc_id,parent_id:x.r.parent_id,instock:x.p.magacin>0,expect:{managed:x.r.managed,status:x.r.stock_status}};});
   var byWc={};xs.forEach(function(x){byWc[x.r.wc_id]=x;});
   $('#push-bar').hidden=true;
   $('#push-body').innerHTML='<p class="progress" id="push-progress">Šaljem na sajt…</p>';
@@ -2233,12 +2220,11 @@ function pushSend(){
     PUSH.sending=false;
     if(!r.ok){PUSH.result={error:r.error};renderPushResult();return;}
     var rowBy={};SITE.rows.forEach(function(x){rowBy[x.wc_id]=x;});
-    var wasBy={};xs.forEach(function(x){wasBy[x.r.wc_id]={managed:x.r.managed,qty:x.r.qty};});
+    var wasBy={};xs.forEach(function(x){wasBy[x.r.wc_id]=siteQtyHTML(x.r);});
     var done=r.applied.map(function(a){
-      var x=byWc[a.wc_id],row=rowBy[a.wc_id],was=x.r.managed?x.r.qty:null;
-      x.p.wcPushed=a.qty;
-      if(row){row.managed=true;row.qty=a.qty;if(a.stock_status)row.stock_status=a.stock_status;}
-      return {name:x.p.name,from:was,to:a.qty};
+      var x=byWc[a.wc_id],row=rowBy[a.wc_id],was=wasBy[a.wc_id];
+      if(row){row.managed=false;row.qty=null;row.stock_status=a.stock_status;}
+      return {name:x.p.name,from:was,to:a.stock_status==='instock'?'ima':'nema'};
     });
     r.conflicts.forEach(function(cf){var row=rowBy[cf.wc_id];if(row&&cf.now){row.managed=cf.now.managed;row.qty=cf.now.qty;row.stock_status=cf.now.stock_status;}});
     if(done.length){
@@ -2258,10 +2244,10 @@ function renderPushResult(){
     h='<div class="presult bad"><h3>Sajt nije ažuriran</h3><p>'+esc(R.error)+'</p><p>Ništa nije promenjeno.</p><div><button type="button" class="btn primary" data-pact="again">Napravi nov pregled</button></div></div>';
   }else{
     if(R.done.length)h+='<div class="presult good"><h3>Sajt je ažuriran: '+fmtN(R.done.length)+' '+plural(R.done.length,'proizvod','proizvoda','proizvoda')+'</h3><ul>'+
-      R.done.slice(0,30).map(function(d){return '<li>'+esc(d.name)+': '+(d.from==null?'ima/nema':fmtN(d.from))+' → <b>'+fmtN(d.to)+'</b></li>';}).join('')+(R.done.length>30?'<li>… i još '+fmtN(R.done.length-30)+'</li>':'')+'</ul></div>';
+      R.done.slice(0,30).map(function(d){return '<li>'+esc(d.name)+': '+d.from+' → <b>'+d.to+'</b></li>';}).join('')+(R.done.length>30?'<li>… i još '+fmtN(R.done.length-30)+'</li>':'')+'</ul></div>';
     if(R.conflicts.length)h+='<div class="presult bad"><h3>Nije poslato, jer se stanje na sajtu promenilo posle pregleda: '+fmtN(R.conflicts.length)+'</h3>'+
       '<p>Verovatno je stigla porudžbina. Ovi proizvodi nisu dirani. Napravi nov pregled da vidiš novo stanje.</p><ul>'+
-      R.conflicts.map(function(c){return '<li>'+esc(c.name)+': u pregledu '+(c.was&&c.was.managed?fmtN(c.was.qty):'ima/nema')+', sada '+(c.now&&c.now.managed?fmtN(c.now.qty):'ima/nema')+'</li>';}).join('')+'</ul></div>';
+      R.conflicts.map(function(c){return '<li>'+esc(c.name)+': u pregledu '+(c.was||'?')+', sada '+(c.now?siteQtyHTML(c.now):'?')+'</li>';}).join('')+'</ul></div>';
     if(R.errors.length)h+='<div class="presult bad"><h3>Greška kod '+fmtN(R.errors.length)+' '+plural(R.errors.length,'proizvoda','proizvoda','proizvoda')+'</h3><ul>'+
       R.errors.map(function(e){return '<li>'+esc(e.name)+': '+esc(e.message)+'</li>';}).join('')+'</ul></div>';
     h+='<p>'+(R.conflicts.length||R.errors.length?'<button type="button" class="btn primary" data-pact="again">Napravi nov pregled</button> ':'')+'<button type="button" class="btn'+(R.conflicts.length||R.errors.length?'':' primary')+'" data-pact="done">Gotovo</button></p>';
@@ -2284,8 +2270,7 @@ $('#push-body').addEventListener('click',function(e){
   else if(a==='done'){setView('site');}
   else if(a==='count'){var p=byId(b.dataset.id);if(p)pushCountSold(p);}
   else if(a==='call'){PUSH.c.forEach(function(x){PUSH.sel[x.r.wc_id]=true;});renderPush();}
-  else if(a==='coff'){PUSH.c.forEach(function(x){PUSH.sel[x.r.wc_id]=stockOff(x.p,x.r);});renderPush();}
-  else if(a==='cnone'){PUSH.c.forEach(function(x){delete PUSH.sel[x.r.wc_id];});renderPush();}
+    else if(a==='cnone'){PUSH.c.forEach(function(x){delete PUSH.sel[x.r.wc_id];});renderPush();}
   else if(a==='cmore'){PUSH.climit+=PAGE;renderPush();}
 });
 $('#push-send').addEventListener('click',function(){if(PUSH.mode==='pull')pullApply();else pushSend();});

@@ -15,20 +15,19 @@ Program traži prijavu (e-mail + lozinka). Prva prijava traži internet, posle p
 
 Magacin, Shop NBGD i Stanje su samo na Stašinom računaru. Baza i dodavanje naloga: `supabase/README.md`.
 
-## Sajt stasa.rs (program je glavni izvor količina)
-Kolona **Magacin** = stanje na sajtu, a menja se u programu. Kartica **Sajt** (samo kod Staše, samo u programu za računar):
+## Sajt stasa.rs (sajt dobija samo „ima/nema“)
+Kolona **Magacin** se menja u programu. Na sajt nikad ne ide tačan broj komada, samo **ima** (Magacin 1 ili više)
+ili **nema** (Magacin 0). Kartica **Sajt** (samo kod Staše, samo u programu za računar):
 1. Veza sa sajtom je automatska: ključ za WooCommerce REST API se jednom upiše u bazu (`supabase/README.md`, odeljak
    „Ključ za sajt“), a program ga preuzme kad se Staša prijavi. Staša ništa ne upisuje.
-2. **Preuzmi sa sajta** (sajt → program): program povuče stanje sa sajta i pokaže proizvode gde se Magacin razlikuje.
-   Ti označiš koje Magacin preuzima sa sajta (ili „Označi sve“), pa „Preuzmi u Magacin“. Može da se poništi.
-   Isto za jedan proizvod: dugme „Preuzmi sa sajta“ u redu, filter „Druga količina“.
+2. Filter **Ima/nema se ne slaže**: na sajtu piše „ima“, a Magacin je 0, ili obrnuto. „Po porudžbini“ se ne dira.
 3. Kad završiš izmene: **Ažuriraj sajt** (program → sajt). Program odmah povuče trenutno stanje sa sajta i pokaže pregled:
-   - *Nova količina na sajtu*: sajt dobija broj iz Magacina (označeno).
-   - *Na sajtu se promenilo od poslednjeg slanja*: npr. prodato preko sajta. „Uračunaj u Magacin“ skida to iz Magacina;
-     nije označeno, da se prodaja ne prepiše slučajno.
-   - *Sajt ne prati količinu*: ovde sajt zna samo „ima/nema“. Označeni počinju da prate tačnu količinu.
-4. **Pošalji na sajt**. Pre slanja program još jednom pita sajt za stanje; ako se nešto promenilo posle pregleda
-   (stigla porudžbina), taj proizvod se ne dira i piše u rezultatu. Šalju se samo količine, cene ne.
+   - *Ima/nema na sajtu se menja*: sajt dobija „ima“ ili „nema“ iz Magacina (označeno).
+   - *Sajt još broji komade*: ima/nema se slaže, ali sajt za proizvod još vodi broj komada. Označeni prestaju da broje
+     (na sajtu se isključuje praćenje količine) i dobijaju samo „ima/nema“. Nije označeno dok ne izabereš.
+4. **Pošalji na sajt**. Pre slanja program još jednom pita sajt za stanje; ako se nešto promenilo posle pregleda,
+   taj proizvod se ne dira i piše u rezultatu. Šalje se samo ima/nema: ni broj komada, ni cene.
+5. **Preuzmi sa sajta** (sajt → program) radi samo za proizvode kod kojih sajt još broji komade: Magacin dobija broj sa sajta.
 
 ## Popis (papir → AI → CSV)
 Dugme **Popis** na ekranu Proizvodi:

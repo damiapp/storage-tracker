@@ -2,9 +2,9 @@
 /*
  * Veza sa sajtom stasa.rs preko WooCommerce REST API-ja (v3).
  *
- * Program je glavni izvor količina. Sajt se menja samo kad Staša klikne "Ažuriraj sajt",
- * pogleda pregled i klikne "Pošalji". Pre slanja se stanje na sajtu proverava ponovo:
- * proizvod čije se stanje na sajtu promenilo od pregleda (npr. stigla porudžbina) se NE prepisuje.
+ * Sajt dobija samo "ima/nema" (stock_status), nikad tačan broj komada: Magacin 1 ili više = ima, 0 = nema.
+ * Sajt se menja samo kad Staša klikne "Ažuriraj sajt", pogleda pregled i klikne "Pošalji".
+ * Pre slanja se stanje na sajtu proverava ponovo: proizvod čije se stanje promenilo od pregleda se NE prepisuje.
  *
  * Ključ (consumer key/secret) se čuva šifrovan (safeStorage) u sajt.json i nikad ne ide u ekran.
  */
@@ -168,7 +168,7 @@ async function current(c, items) {
   return now;
 }
 
-/* changes: [{wc_id, parent_id, qty, expect:{managed, qty}}] */
+/* changes: [{wc_id, parent_id, instock, expect:{managed, status}}] */
 async function push(c, changes, progress) {
   progress('Proveravam stanje na sajtu…');
   const now = await current(c, changes);
@@ -178,7 +178,7 @@ async function push(c, changes, progress) {
   changes.forEach((ch) => {
     const cur = now.get(ch.wc_id);
     if (!cur) { errors.push({ wc_id: ch.wc_id, message: 'Proizvod više ne postoji na sajtu.' }); return; }
-    const same = cur.managed === !!ch.expect.managed && (!cur.managed || cur.qty === ch.expect.qty);
+    const same = cur.managed === !!ch.expect.managed && cur.stock_status === ch.expect.status;
     if (!same) conflicts.push({ wc_id: ch.wc_id, now: cur });
     else ok.push(ch);
   });
@@ -191,13 +191,15 @@ async function push(c, changes, progress) {
   for (const [pid, list] of batches) {
     const p = pid ? '/products/' + pid + '/variations/batch' : '/products/batch';
     try {
-      const r = await call(c, 'POST', p, null, { update: list.map((ch) => ({ id: ch.wc_id, manage_stock: true, stock_quantity: ch.qty })) });
+      // manage_stock:false = sajt ne vodi broj komada, samo ima/nema
+      const r = await call(c, 'POST', p, null, { update: list.map((ch) => ({ id: ch.wc_id, manage_stock: false, stock_status: ch.instock ? 'instock' : 'outofstock' })) });
       const res = (r.data && r.data.update) || [];
       list.forEach((ch) => {
         const x = res.find((y) => y && y.id === ch.wc_id);
         if (!x) errors.push({ wc_id: ch.wc_id, message: 'Sajt nije potvrdio promenu.' });
         else if (x.error) errors.push({ wc_id: ch.wc_id, message: plain(x.error.message) || 'Greška na sajtu.' });
-        else applied.push({ wc_id: ch.wc_id, qty: x.stock_quantity === null || x.stock_quantity === undefined ? ch.qty : Math.round(+x.stock_quantity), stock_status: x.stock_status || '' });
+        else if (x.stock_status !== (ch.instock ? 'instock' : 'outofstock')) errors.push({ wc_id: ch.wc_id, message: 'Sajt nije prihvatio promenu (možda stanje vodi glavni proizvod).' });
+        else applied.push({ wc_id: ch.wc_id, stock_status: x.stock_status });
       });
     } catch (e) {
       list.forEach((ch) => errors.push({ wc_id: ch.wc_id, message: e.message }));
@@ -236,9 +238,9 @@ function register(dataDir) {
     const c = readCfg(); if (!c) throw new Error('Program nije povezan sa sajtom.');
     if (!Array.isArray(changes) || !changes.length) throw new Error('Nema promena za slanje.');
     const clean = changes.map((ch) => ({
-      wc_id: +ch.wc_id, parent_id: ch.parent_id ? +ch.parent_id : null, qty: Math.max(0, Math.round(+ch.qty)),
-      expect: { managed: !!(ch.expect && ch.expect.managed), qty: ch.expect && ch.expect.qty !== null && ch.expect.qty !== undefined ? Math.round(+ch.expect.qty) : null },
-    })).filter((ch) => Number.isFinite(ch.wc_id) && ch.wc_id > 0 && Number.isFinite(ch.qty));
+      wc_id: +ch.wc_id, parent_id: ch.parent_id ? +ch.parent_id : null, instock: ch.instock === true,
+      expect: { managed: !!(ch.expect && ch.expect.managed), status: String((ch.expect && ch.expect.status) || '') },
+    })).filter((ch) => Number.isFinite(ch.wc_id) && ch.wc_id > 0);
     return await push(c, clean, progressTo(e));
   }));
 }
