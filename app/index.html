@@ -461,7 +461,7 @@ dialog::backdrop{background:var(--scrim)}
         <span id="shown"></span>
         <div class="filters">
           <span>Prikaži samo:</span>
-          <button type="button" class="fchip" data-f="low" aria-pressed="false" title="Na izabranoj lokaciji ima 1 do 3 komada"><span class="dot warn"></span>Pri kraju <b id="n-low">0</b></button>
+          <button type="button" class="fchip" data-f="low" aria-pressed="false" title="Na izabranoj lokaciji ima 0 do 5 komada"><span class="dot warn"></span>Pri kraju <b id="n-low">0</b></button>
           <button type="button" class="fchip" data-f="out" aria-pressed="false" title="Na izabranoj lokaciji ima 0 komada"><span class="dot bad"></span>Nema na stanju <b id="n-out">0</b></button>
           <label class="floc" for="floc">u <select id="floc" aria-label="Lokacija za filter"></select></label>
         </div>
@@ -823,7 +823,7 @@ dialog::backdrop{background:var(--scrim)}
 (function(){
 'use strict';
 var KEY='stasa-magacin-demo-v2';
-var LOW=3,PAGE=100;
+var LOW=5,PAGE=100;
 /* Lokacije robe. Magacin = ono što je na sajtu. Belo stanje firme je poseban spisak po šiframa (state.belo). */
 var LOCS=['magacin','shop','shopns'];
 var LOC={magacin:'Magacin',shop:'Shop NBGD',belo:'Stanje',shopns:'Shop Novi Sad'};
@@ -968,7 +968,7 @@ function byId(id){for(var i=0;i<state.products.length;i++)if(state.products[i].i
 function level(n){return n===0?'out':(n<=LOW?'low':'ok');}
 /* Shop NS: nula je "nema" samo za proizvode koji se nose u NS; ostali su sivi, ne crveni. */
 function cellLevel(p,loc){var n=p[loc];if(loc==='shopns'&&n===0&&!p.ns)return 'none';return level(n);}
-function isLow(p){var n=p[ui.floc];return n>0&&n<=LOW;}
+function isLow(p){var n=p[ui.floc];return n>=0&&n<=LOW;}   // pri kraju = 0 do 5 komada
 function isOut(p){return p[ui.floc]===0&&(ui.floc!=='shopns'||!!p.ns);}
 function physTotal(p){return PHYS.reduce(function(a,l){return a+(p[l]|0);},0);}
 function catOrder(c){var i=state.cats.indexOf(c);return i<0?999:i;}
@@ -1384,7 +1384,7 @@ function setView(v){
   $('#view-history').setAttribute('aria-pressed',String(v==='history'));
   $('#view-belo').setAttribute('aria-pressed',String(v==='belo'));
   $('#add-btn').hidden=v==='belo'||v==='ns'||v==='site'||v==='push'||NS.role==='ns';
-  $('#popis-btn').hidden=v==='ns'||v==='site'||v==='push'||v==='history'||NS.role==='ns';
+  $('#popis-btn').hidden=NS.role==='ns';
   if(v==='site'){renderSite();return;}
   if(v==='push')return;
   if(v==='history')renderHistory();else if(v==='belo')renderBelo();else if(v==='ns')renderNS();else renderList();
